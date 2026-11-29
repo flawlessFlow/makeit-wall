@@ -1,5 +1,9 @@
 # Changelog
 
+## License update – 2026-11-29
+
+- Files created with MakeIt Wall (3MF, STL …) may not be uploaded or shared on MakerWorld, Printables, Thingiverse or any other platform or website, whether free or paid. Attaching a file to a bug report here is still fine, and photos or videos of your printed wall are welcome. The tool itself is unchanged (still v2.5.0).
+
 ## v2.5.0 – 2026-11-25
 
 - A clicked ratio format (1:1, 4:3, 3:2, 16:9) now keeps width and height in that ratio: type 100 as the width with 1:1 and the height follows. The chip shows “fixed”; click it again to set both sides freely

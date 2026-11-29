@@ -76,7 +76,7 @@ Found a bug or a wall that does not export correctly? Please [open an issue](../
 ## License
 
 Copyright © 2026 Florian Mehner. All rights reserved.
-MakeIt Wall is **free to use for private, non-commercial purposes**. Selling the software or anything made with it (files, printed tiles, walls), changing it or passing it on is not allowed. See [LICENSE](LICENSE) for the full terms. For commercial use, please ask through [Issues](../../issues).
+MakeIt Wall is **free to use for private, non-commercial purposes**. Selling the software or anything made with it (files, printed tiles, walls), changing it or passing it on is not allowed. Files you create with it (3MF, STL …) may not be uploaded or shared on MakerWorld, Printables, Thingiverse or any other site, not even for free. Photos of your printed wall are welcome. See [LICENSE](LICENSE) for the full terms. For commercial use, please ask through [Issues](../../issues).
 Third-party libraries and data are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
