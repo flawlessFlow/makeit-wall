@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.6.0 – 2026-12-18
+
+- “What’s new” button next to the version number: shows what changed in each version
+
 ## License update – 2026-11-29
 
 - Files created with MakeIt Wall (3MF, STL …) may not be uploaded or shared on MakerWorld, Printables, Thingiverse or any other platform or website, whether free or paid. Attaching a file to a bug report here is still fine, and photos or videos of your printed wall are welcome. The tool itself is unchanged (still v2.5.0).

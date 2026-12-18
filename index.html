@@ -26,6 +26,22 @@ button, input, select { font: inherit; color: inherit; }
 .top h1 { font-size: 19px; font-weight: 700; margin: 0; letter-spacing: -.01em; }
 .top .titlerow { display: flex; align-items: baseline; gap: 8px; }
 .top .ver { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.top .whatsnew { font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 99px; padding: 1px 9px; cursor: pointer; }
+.top .whatsnew:hover { color: var(--ink); background: var(--panel-2); }
+.wn { width: min(560px, 92vw); max-height: 80vh; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 12px 40px rgba(0,0,0,.35); overflow: hidden; }
+.wn[open] { display: flex; flex-direction: column; }
+.wn::backdrop { background: rgba(0,0,0,.55); }
+.wn-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.wn-head h2 { margin: 0; font-size: 16px; }
+.wn-close { font: inherit; font-size: 22px; line-height: 1; color: var(--muted); background: transparent; border: 0; border-radius: 6px; padding: 2px 8px; cursor: pointer; }
+.wn-close:hover { color: var(--ink); background: var(--panel-2); }
+.wn-body { overflow: auto; padding: 4px 16px 16px; font-size: 14px; }
+.wn-body h3 { font-size: 14px; margin: 16px 0 4px; }
+.wn-body .wn-date { color: var(--muted); font-weight: 500; }
+.wn-body h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 8px 0 2px; }
+.wn-body ul { margin: 0; padding-left: 20px; }
+.wn-body li { margin: 2px 0; }
+.wn-body p { margin: 4px 0; }
 .top .sub { color: var(--muted); font-size: 14px; }
 .top .spacer { flex: 1; }
 .summary { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -285,7 +301,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
 <header class="top">
   <div class="mark" id="btnLogo" role="button" tabindex="0" aria-label="Open a new, empty generator in a new tab" data-tip="Open a new, empty generator in a new tab (this one keeps your project)."><i style="left:8px;top:6px"></i><i style="left:20px;top:6px"></i><i style="left:14px;top:17px"></i></div>
   <div>
-    <div class="titlerow"><h1>MakeIt Wall</h1><span class="ver" id="appVer" data-tip="Version of this generator"></span></div>
+    <div class="titlerow"><h1>MakeIt Wall</h1><span class="ver" id="appVer" data-tip="Version of this generator"></span><button type="button" class="whatsnew" id="btnWhatsNew" data-tip="What changed in each version of this generator">What's new</button></div>
     <div class="sub">make it yours</div>
   </div>
   <div class="spacer"></div>
@@ -508,6 +524,10 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     </details>
   </section>
 </main>
+<dialog id="whatsNewDlg" class="wn" aria-labelledby="whatsNewTitle">
+  <div class="wn-head"><h2 id="whatsNewTitle"></h2><button type="button" class="wn-close" id="whatsNewClose" aria-label="Close">&times;</button></div>
+  <div class="wn-body" id="whatsNewBody"></div>
+</dialog>
 <dialog class="thanks" id="thanks" aria-labelledby="thanksTitle">
   <h2 id="thanksTitle">Your wall is ready!</h2>
   <p>Enjoying MakeIt Wall? A boost, a rating or a follow on MakerWorld helps a lot and keeps new walls coming. Thank you!</p>
@@ -7041,8 +7061,40 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
   });
   const KEEP = [ "W", "H", "cutouts", "printer", "bedW", "bedD", "modW", "modH", "freeCuts", "src", "scene", "shape", "shp", "seed", "scale", "offX", "offY", "rot", "k", "nodes", "gap", "line", "pal", "merges", "body", "imgName", "imgBg", "pins", "round", "snap", "screwCaps", "saver" ];
   const snapshot = () => JSON.stringify(Object.fromEntries(KEEP.map(k => [ k, S[k] ])));
-  const FORMAT = 1, APP_VERSION = "V2.5";
+  const FORMAT = 1, APP_VERSION = "V2.6";
   $("appVer").textContent = APP_VERSION;
+  const RELEASE_NOTES = [
+ {"v": "v2.6.0", "date": "18 Dec 2026", "new": ["“What’s new” button next to the version number: shows what changed in each version."]},
+ {"v": "v2.5.0", "date": "25 Nov 2026", "improved": ["A clicked ratio format (1:1, 4:3, 3:2, 16:9) now keeps width and height in that ratio: type 100 as the width with 1:1 and the height follows. The chip shows “fixed”; click it again to set both sides freely"]},
+ {"v": "v2.4.0", "date": "25 Nov 2026", "improved": ["Click the logo to open a new, empty MakeIt Wall in a new tab – your current project stays in its own tab", "The version number is shown next to the title", "Tiles as even as possible for custom sizes: seams now sit on the 20 mm slot grid instead of 40 mm (e.g. 750 mm high: 200/180/180/190 instead of 200/200/160/190); the slots keep running across the seams"]},
+ {"v": "v2.3.0", "date": "25 Nov 2026", "improved": ["All MakerWorld links (step 2 Artwork and the thank-you note after the export) now open the MakeIt Wall page on MakerWorld: https://makerworld.com/de/models/3682043-skadis-wall-art-generator-makeit-wall"]},
+ {"v": "v2.2.0", "date": "25 Nov 2026", "fixed": ["Screw holes never overlap: two holes of one tile closer than 13 mm become one hole (e.g. a narrow strip next to a cut-out)", "Narrow strips next to cut-outs keep their full size: their corners are rounded one by one instead of the strip being cut away, and the strip gets its own hole and connector"]},
+ {"v": "v2.1.0", "date": "24 Nov 2026", "new": ["Your own image as artwork: PNG, JPG, SVG or WebP, chosen, dropped onto the page or pasted. The wall takes the image's format.", "Colour around the image (when you shrink, move or turn it), with a pipette to take it from the image", "\"Colours that must stay\": pick colours in the image, or choose them from candidates, and they keep their place in the palette", "The image is part of undo / redo and the autosave in your browser"]},
+ {"v": "v2.0.0", "date": "24 Nov 2026", "new": ["Millimetres or inches for every length on the page and in the guide PDF (button in the top bar; the first time it follows your browser's region)", "Size formats: 1:1, 4:3, 3:2, 16:9, poster sizes and the IKEA SKÅDIS board sizes, with a landscape / portrait switch", "Cover caps for the screw heads, showing the artwork at their spot (the screws become one size shorter)", "\"Save material\": leaner print settings for the tiles – fewer back layers and 10 % infill", "Snap pins and the rounded front edge on the slots are now the defaults", "Larger, easier-to-read text on laptop screens", "The colour & fit test is upright (120 × 160 mm) for an upright wall"]},
+ {"v": "v1.4.0", "date": "14 Nov 2026", "improved": ["Faster 3MF export (the files are a few percent larger)"], "fixed": ["Fixed: some 3D shapes (for example Ripple) could export colour parts with open edges"]},
+ {"v": "v1.3.0", "date": "7 Nov 2026", "improved": ["The link to more examples (step 2 Artwork) now opens the MakeIt Wall collection on MakerWorld"]},
+ {"v": "v1.2.0", "date": "7 Nov 2026", "new": ["Link to more MakeIt Wall examples on MakerWorld (step 2 Artwork)", "Short thank-you note after the 3MF export with links to MakerWorld"]},
+ {"v": "v1.0.0", "date": "7 Nov 2026", "summary": "First public release.", "new": ["Multi-colour SKÅDIS-compatible pegboard walls from 80 mm to 4 m, split into tiles for Bambu Lab A1 mini, A1, P1S / P1P, X1, H2D or a custom bed", "15 drawn examples and 15 3D wireframe shapes", "Up to 16 colours, matched to Bambu Lab PLA Basic and PLA Matte", "Cut-outs and drawn free cuts", "Optional rounded front edge on the slots", "Wall connectors with M4 screws or snap pins, colour-matched cover caps, wall gap 11–25 mm, or tiles screwed on one by one with printed spacers", "3MF export for Bambu Studio (one plate per tile, filaments and prime tower set), connectors 3MF, assembly guide PDF", "Colour & fit test tile", "Filament shopping list, print plan, export checks", "Undo / redo and autosave in the browser"]}
+  ];
+  {
+    const dlg = $("whatsNewDlg"), body = $("whatsNewBody");
+    const el = (tag, text, cls) => { const e = document.createElement(tag); if (null != text) e.textContent = text; if (cls) e.className = cls; return e; };
+    body.textContent = "";
+    for (const n of RELEASE_NOTES) {
+      const h = el("h3", n.v + " \u00b7 "); h.appendChild(el("span", n.date, "wn-date")); body.appendChild(h);
+      if (n.summary) body.appendChild(el("p", n.summary));
+      for (const [k, label] of [ [ "new", "New" ], [ "improved", "Improved" ], [ "fixed", "Fixed" ] ]) {
+        const items = n[k] || [];
+        if (!items.length) continue;
+        body.appendChild(el("h4", label));
+        const ul = el("ul"); for (const i of items) ul.appendChild(el("li", "string" == typeof i ? i : i.t)); body.appendChild(ul);
+      }
+    }
+    $("whatsNewTitle").textContent = "What\u2019s new \u2014 " + APP_VERSION;
+    $("btnWhatsNew").addEventListener("click", () => { dlg.showModal(); body.scrollTop = 0; });
+    $("whatsNewClose").addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", e => { e.target === dlg && dlg.close(); });
+  }
   const isObj = v => v && "object" == typeof v && !Array.isArray(v);
   function applyState(st, img) {
     for (const k of KEEP) k in st && (S[k] = JSON.parse(JSON.stringify(st[k])));
