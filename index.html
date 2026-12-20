@@ -216,6 +216,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); margin: 2px 0 0; }
 .pill.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
 .pill.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
 .tip { position: fixed; z-index: 50; max-width: 300px; background: var(--ink); color: var(--panel); font-size: 13.5px; line-height: 1.4; padding: 8px 10px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; }
+.tip .tn { display: block; font-weight: 650; } .tip .tn + .tx { display: block; margin-top: 3px; } .tip .ti { display: block; margin-top: 8px; } .tip .ti svg { display: block; width: 100%; height: auto; }
+.tip kbd { font: inherit; font-size: 12px; font-weight: 500; padding: 0 5px; margin-left: 4px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--panel) 45%, transparent); }
+.tip.wide { max-width: 334px; width: 334px; }
 .sugg { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; font-size: 13px; color: var(--muted); cursor: pointer; text-align: left; min-width: 0; }
 .sugg i { width: 12px; height: 12px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
 .sugg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -276,6 +279,8 @@ details.notes b { color: var(--ink); font-weight: 600; }
 .lockic { vertical-align: -2px; margin-left: 5px; flex: none; }
 .check.locked input { pointer-events: none; }
 .tab.locked { display: inline-flex; align-items: center; }
+.scene.locked .lockthumb { width: 100%; aspect-ratio: 3 / 2; display: grid; place-items: center; color: var(--muted); }
+.scene.locked .lockthumb .lockic { width: 22px; height: 22px; margin: 0; }
 .blurbox { display: grid; gap: 9px; padding: 12px; border-radius: 10px; background: var(--panel-2); cursor: default; }
 .blurbox i { display: block; height: 14px; border-radius: 6px; background: var(--muted); opacity: .45; filter: blur(4px); }
 .blurbox i:first-child { height: 18px; opacity: .6; }
@@ -308,8 +313,8 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
   <div class="summary" id="topSummary"></div>
   <div class="btns project">
     <button class="btn small" id="btnUnit" data-nounit data-tip="Units for every length on this page and in the guide PDF: mm or inches. The first time it follows the region of your browser; your choice is kept in this browser. The 3MF and SVG files are always in mm.">Units: mm</button>
-    <button class="btn small" id="btnUndo" disabled data-tip="Undo the last change (Ctrl+Z).">↶ Undo</button>
-    <button class="btn small" id="btnRedo" disabled data-tip="Redo (Ctrl+Y or Ctrl+Shift+Z).">↷ Redo</button>
+    <button class="btn small" id="btnUndo" data-tipkey="Ctrl+Z" disabled data-tip="Undo the last change.">↶ Undo</button>
+    <button class="btn small" id="btnRedo" data-tipkey="Ctrl+Y" disabled data-tip="Redo the last undone change. Ctrl+Shift+Z works too.">↷ Redo</button>
     <button class="btn small" id="btnNew" data-tip="Start again with the default settings. You can undo this.">New</button>
     <div class="blurbox blurbtns" data-tip="Available in future" aria-hidden="true"><i style="width:100%"></i><i style="width:100%"></i></div>
   </div>
@@ -380,14 +385,25 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     <section class="pstep" data-step="2" role="tabpanel" aria-labelledby="stepTab2" hidden>
       <div class="body">
         <p class="subhead">Source</p>
-        <div class="seg" role="group" aria-label="Artwork source" data-tip="Start from a drawn example, a 3D wireframe shape, or your own picture. Everything is processed locally in your browser.">
+        <div class="seg" role="group" aria-label="Artwork source" data-tip="Start from a drawn example, a pattern, a 3D wireframe shape, or your own picture. Everything is processed locally in your browser.">
           <button id="srcScene" aria-pressed="true">Examples</button>
+          <button id="srcPattern" aria-pressed="false">Patterns</button>
           <button id="srcShape" aria-pressed="false">3D shapes</button>
           <button id="srcImage" aria-pressed="false">Image</button>
         </div>
         <div id="paneScene" class="field">
           <div class="scenes" id="sceneGrid"></div>
           <div class="btns" data-tip="Draws the examples again with a different random layout."><button class="btn small" id="btnReroll">New variation</button></div>
+        </div>
+        <div id="panePattern" class="field" hidden>
+          <div class="scenes" id="patternGrid"></div>
+          <label class="field" data-tip="Width of every line. 1 mm is the minimum a 0.4 mm nozzle prints cleanly (two lines side by side); 2–3 mm reads well from a distance."><span class="range-head"><span class="lbl">Line width</span><output id="outLw">2.5 mm</output></span><input id="inLw" type="range" min="1" max="8" step="0.5" value="2.5"></label>
+          <label class="field" data-tip="Distance between neighbouring lines (for Truchet: half the tile size). Should be clearly larger than the line width."><span class="range-head"><span class="lbl">Spacing</span><output id="outSp">14 mm</output></span><input id="inSp" type="range" min="4" max="60" step="1" value="14"></label>
+          <label class="field" data-tip="How wild the pattern gets: rougher terrain, more swirl, taller peaks, more wobble, more random tiles."><span class="range-head"><span class="lbl">Randomness</span><output id="outJit">50 %</output></span><input id="inJit" type="range" min="0" max="100" step="1" value="50"></label>
+          <label class="check" data-tip="Turns every line of the pattern into dashes. Gaps are as long as the dashes (at least 1.5 mm, so they stay open in print)."><input id="inDash" type="checkbox"><span>Dashed lines</span></label>
+          <label class="field" id="dashBox" hidden data-tip="Length of every dash. Set it to the line width or less for a dotted line."><span class="range-head"><span class="lbl">Dash length</span><output id="outDl">6 mm</output></span><input id="inDl" type="range" min="1" max="40" step="0.5" value="6"></label>
+          <div class="btns" data-tip="Same pattern type, new random layout."><button class="btn small" id="btnRerollP">New variation</button></div>
+          <p class="hint">Colour 1 is the background, colours 2–4 are line colours. Set how many with “Number of colours” (2–4).</p>
         </div>
         <div id="paneShape" class="field" hidden>
           <div class="scenes" id="shapeGrid"></div>
@@ -411,18 +427,20 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
           <p class="hint" id="imgName"></p>
           <div class="field" data-tip="Fills the wall around your image when you shrink it below 100 %, move it or turn it. It becomes one of the print colours – pick one close to a colour of the image to save a filament slot."><span class="lbl">Colour around the image</span>
             <span class="bgrow"><input id="inImgBg" type="color" value="#ffffff" aria-label="Colour around the image"><button type="button" class="btn small" id="btnPickBg" aria-pressed="false" data-tip="Then click the preview: the colour there becomes the colour around the image.">Pick from image</button></span></div>
-          <div class="field locked" data-tip="Available in future"><span class="lbl">Filter<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
-          <div class="field locked" data-tip="Available in future"><span class="lbl">Mirror<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
-          <div class="field locked" data-tip="Available in future"><span class="lbl">Cold ↔ warm<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
+          <div class="field" data-tip="Colour filter for your image. It is applied before the colours are reduced, so it changes which colours are found."><span class="lbl">Filter</span>
+            <div class="seg" role="group" aria-label="Image filter" id="imgFilt"><button data-f="none" aria-pressed="true">None</button><button data-f="bw" aria-pressed="false">B&amp;W</button><button data-f="sepia" aria-pressed="false">Sepia</button><button data-f="pop" aria-pressed="false">Pop art</button></div></div>
+          <div class="field" data-tip="Mirrors your image: left ↔ right and / or upside down. Examples, patterns and 3D shapes are not mirrored."><span class="lbl">Mirror</span>
+            <div class="seg" role="group" aria-label="Mirror the image" id="imgFlip"><button data-flip="flipX" aria-pressed="false">⇆ Left ↔ right</button><button data-flip="flipY" aria-pressed="false">⇅ Upside down</button></div></div>
+          <label class="field" data-tip="Shifts the image colours towards blue (cold) or red / orange (warm) before the colours are reduced."><span class="range-head"><span class="lbl">Cold ↔ warm</span><output id="outTemp">0</output></span><input id="inTemp" type="range" min="-100" max="100" step="5" value="0"></label>
           <div class="field locked" data-tip="Available in future"><span class="lbl">Several images<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div>
         </div>
         <a class="mwlink" href="https://makerworld.com/de/models/3682043-skadis-wall-art-generator-makeit-wall" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3ZM5 9.7l6 3.4v6.6l-6-3.4V9.7Zm8 10v-6.6l6-3.4v6.6l-6 3.4Z"/></svg><span>MakeIt Wall on MakerWorld<small>Examples, print profiles and walls made by others</small></span><b class="go">→</b></a>
         <p class="subhead" id="posHead">Position</p>
-        <label class="field" data-tip="100 % means the artwork just covers the whole wall. Larger values zoom in. 3D shapes can also zoom out to 25 % – they get smaller and keep filling the wall (lines stay at least 1 mm). Examples go down to 35 %, your own image down to 10 % – the rest of the wall then gets the colour around the image."><span class="range-head"><span class="lbl">Scale</span><span class="rangebox"><input id="inScale" type="number" min="25" max="800" step="1" value="100" aria-label="Scale"><span>%</span></span></span><input id="inScaleR" type="range" min="25" max="400" step="1" value="100"></label>
+        <label class="field" data-tip="100 % means the artwork just covers the whole wall. Larger values zoom in. Patterns and 3D shapes can also zoom out to 25 % – they get smaller and keep filling the wall (lines stay at least 1 mm). Examples go down to 35 %, your own image down to 10 % – the rest of the wall then gets the colour around the image."><span class="range-head"><span class="lbl">Scale</span><span class="rangebox"><input id="inScale" type="number" min="25" max="800" step="1" value="100" aria-label="Scale"><span>%</span></span></span><input id="inScaleR" type="range" min="25" max="400" step="1" value="100"></label>
         <label class="field" data-tip="Moves the artwork sideways on the wall, in millimetres. Positive = to the right."><span class="range-head"><span class="lbl">Offset X</span><span class="rangebox"><input id="inOffX" type="number" step="1" value="0" aria-label="Offset X"><span>mm</span></span></span><input id="inOffXR" type="range" min="-600" max="600" step="1" value="0"></label>
         <label class="field" data-tip="Moves the artwork up or down on the wall, in millimetres. Positive = up."><span class="range-head"><span class="lbl">Offset Y</span><span class="rangebox"><input id="inOffY" type="number" step="1" value="0" aria-label="Offset Y"><span>mm</span></span></span><input id="inOffYR" type="range" min="-400" max="400" step="1" value="0"></label>
-        <label class="field" data-tip="Turns the artwork around the middle of the wall. Positive = counter-clockwise. Examples continue beyond the edges, so no gaps appear; with your own image the free corners get the colour around the image."><span class="range-head"><span class="lbl">Rotation</span><span class="rangebox"><input id="inRot" type="number" min="-180" max="180" step="1" value="0" aria-label="Rotation"><span>°</span></span></span><input id="inRotR" type="range" min="-180" max="180" step="1" value="0"></label>
-        <div class="btns"><button class="btn small" data-rot="-90" data-tip="Turn 90° clockwise.">↻ 90°</button><button class="btn small" data-rot="90" data-tip="Turn 90° counter-clockwise.">↺ 90°</button><button class="btn small" id="btnResetPos" data-tip="Back to 100 %, centred and not rotated.">Reset position</button></div>
+        <label class="field" data-tip="Turns the artwork around the middle of the wall. Positive = counter-clockwise. Examples and patterns continue beyond the edges, so no gaps appear; with your own image the free corners get the colour around the image."><span class="range-head"><span class="lbl">Rotation</span><span class="rangebox"><input id="inRot" type="number" min="-180" max="180" step="1" value="0" aria-label="Rotation"><span>°</span></span></span><input id="inRotR" type="range" min="-180" max="180" step="1" value="0"></label>
+        <div class="btns"><button class="btn small" data-rot="-90" data-tipname="Turn right" data-tip="Turn 90° clockwise.">↻ 90°</button><button class="btn small" data-rot="90" data-tipname="Turn left" data-tip="Turn 90° counter-clockwise.">↺ 90°</button><button class="btn small" id="btnResetPos" data-tip="Back to 100 %, centred and not rotated.">Reset position</button></div>
         <p class="hint">Tip: drag the preview to move the artwork. X goes right, Y goes up.</p>
         <div class="blurbox " data-tip="Available in future" aria-hidden="true"><i style="width:38%"></i><i style="width:92%"></i><i style="width:70%"></i><i style="width:84%"></i></div>
       </div>
@@ -452,20 +470,20 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     <section class="pstep" data-step="4" role="tabpanel" aria-labelledby="stepTab4" hidden>
       <div class="body">
         <p class="subhead">Wall mounting</p>
-        <label class="check" data-tip="Printed connectors behind every point where tile corners meet. They hold the tiles together (M4 screws and nuts), so the whole wall is assembled on the floor first. Then you hold it up, mark the wall through small access holes, drill, and screw it on through the same holes – no measuring. Switched off: every tile is screwed to the wall on its own through its corner holes, with a spacer tube printed onto the back of each hole."><input id="inNodes" type="checkbox" checked><span>Wall connectors &amp; spacers</span></label>
-        <div class="field" data-tip="How the tiles are held on the connectors. M4 screws: countersunk screws from the front into nuts in the connectors. Snap pins: every connector post carries a split pin that clicks into the tile corner hole, flush with the front – only the wall screws are needed. To take a tile off, squeeze the pin from the front."><span class="lbl">Tiles to connectors</span>
+        <label class="check" data-tipimg="nodes" data-tip="Printed connectors behind every point where tile corners meet. They hold the tiles together (M4 screws and nuts), so the whole wall is assembled on the floor first. Then you hold it up, mark the wall through small access holes, drill, and screw it on through the same holes – no measuring. Switched off: every tile is screwed to the wall on its own through its corner holes, with a spacer tube printed onto the back of each hole."><input id="inNodes" type="checkbox" checked><span>Wall connectors &amp; spacers</span></label>
+        <div class="field" data-tipimg="fast" data-tip="How the tiles are held on the connectors. M4 screws: countersunk screws from the front into nuts in the connectors. Snap pins: printed split pins (in the connectors file, lying on a plate of their own) are pushed from the front through every tile corner hole until they click in at the back of the connector post, like a push rivet – only the wall screws are needed. The pin head clamps the tile; with cover caps a cap hides it. To take a tile off, lever the pin out by the small slot in its head."><span class="lbl">Tiles to connectors</span>
           <div class="seg" role="group" aria-label="Tiles to connectors"><button id="fastM4" aria-pressed="false">M4 screws</button><button id="fastSnap" aria-pressed="true">Snap pins</button></div></div>
         <label class="field" data-tip="How far the back of the tiles sits from the wall. Skådis hooks and accessories reach behind the board, so they need this gap. The original IKEA Skådis uses 20 mm. Each gap fits a standard M4 countersunk screw length."><span class="lbl">Distance to the wall</span>
           <select id="inGap"><option value="11">11 mm · M4 × 16 screws</option><option value="15">15 mm · M4 × 20 screws</option><option value="20" selected>20 mm · M4 × 25 screws (like IKEA)</option><option value="25">25 mm · M4 × 30 screws</option></select>
         </label>
-        <label class="check" data-tip="A small cap for every countersunk screw head, so no screw shows on the front. The countersinks get a 1.8 mm deep recess for the cap, so the M4 screws are one size shorter and the connector nut pockets deeper (the export takes care of both). The caps show the artwork at their spot, like the access-hole caps. Snap pins need no caps – they show the artwork already."><input id="inScrewCaps" type="checkbox" checked><span>Cover caps for the screw heads</span></label>
+        <label class="check" data-tipimg="marks" data-tip="A small cap for every countersunk screw head or snap pin, so neither shows on the front. The countersinks get a 1.8 mm deep recess for the cap, so the M4 screws are one size shorter and the connector nut pockets deeper (the export takes care of both). Snap-pin holes get a recess for the pin head and the same cap on top of it. The caps show the artwork at their spot, like the access-hole caps."><input id="inScrewCaps" type="checkbox" checked><span>Cover caps for the screws and snap pins</span></label>
         <p class="hint" id="mountHint"></p>
         <p class="hint">How it goes up: assemble the wall on the floor, hold it against the wall, mark through the Ø9 mm access holes, drill, hang it back and screw through the same holes. The connectors only touch the tiles around the screw holes, so the space behind the slots stays free for hooks. Finally press the colour-matched caps into the access holes.</p>
         <p class="subhead">Export</p>
-        <label class="check" data-tip="Writes leaner print settings for the tiles into the 3MF: the back gets 3 solid layers instead of 5 and the infill drops to 10 % – roughly a quarter less filament and a shorter print. The front with the colours stays the same. Leave it off if the hooks will carry heavy things."><input id="inSaver" type="checkbox"><span>Save material</span></label>
+        <label class="check" data-tipimg="saver" data-tip="Writes leaner print settings for the tiles into the 3MF: the back gets 3 solid layers instead of 5 and the infill drops to 10 % – roughly a quarter less filament and a shorter print. The front with the colours stays the same. Leave it off if the hooks will carry heavy things."><input id="inSaver" type="checkbox"><span>Save material</span></label>
         <div class="btns">
           <button class="btn primary" id="btnExport" data-tip="Builds the 3D tiles and downloads the 3MF.">Export 3MF</button>
-          <button class="btn" id="btnTest" data-tip="A 160 × 120 mm test tile (120 × 160 mm for an upright wall) with your whole motif in miniature, the real-size Skådis slot grid, two access holes (their two cover caps on the same plate), one M4 countersunk hole and one snap-pin hole – each labelled on the back. Tests hook fit, colours, colour depth and the fit of caps, screws and snap pins in one print.">Colour &amp; fit test</button>
+          <button class="btn" id="btnTest" data-tip="A 160 × 120 mm test tile (120 × 160 mm for an upright wall) with your whole motif in miniature, the real-size Skådis slot grid, two access holes (their two cover caps on the same plate), one M4 countersunk hole and one snap-pin hole – each labelled on the back – plus a second plate with one connector post and its snap pin. Tests hook fit, colours, colour depth and the fit of caps, screws and snap pins in one print.">Colour &amp; fit test</button>
           <button class="btn" id="btnGuide" data-tip="Download only the assembly guide PDF.">Guide PDF</button>
         </div>
         <div class="blurbox " data-tip="Available in future" aria-hidden="true"><i style="width:34%"></i><i style="width:88%"></i><i style="width:76%"></i><i style="width:52%"></i></div>
@@ -487,7 +505,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         <button id="toolCutouts" aria-pressed="false" data-tip="Drag cut-outs in the preview: inside to move, a corner to resize (10 mm steps).">Edit cut-outs</button>
         <button class="locked" aria-disabled="true" tabindex="-1" data-tip="Available in future">Remove areas<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
         <button class="locked" aria-disabled="true" tabindex="-1" data-tip="Available in future">Cut out motif<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-        <button id="toolDraw" aria-pressed="false" data-tip="Drag around the part of the wall you want to cut away.">Draw a cut</button>
+        <button id="toolDraw" data-tipimg="draw" aria-pressed="false" data-tip="Drag around the part of the wall you want to cut away.">Draw a cut</button>
       </div>
       <input id="tgEdit" type="checkbox" hidden>
       <span class="spacer"></span>
@@ -519,7 +537,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         <li>Tiles lie <b>face down</b> and are mirrored for that, so the artwork reads correctly once you flip the tile.</li>
         <li>Suggested: <b>0.2 mm layers</b>, smooth or textured PEI depending on the finish you want, outer brim, prime tower on.</li>
         <li>A tile only needs the filaments that appear on it, so a 4-slot AMS can print walls with more colours tile by tile.</li>
-        <li>Print the <b>colour &amp; fit test</b> first: your motif in miniature (160 × 120 mm, 120 × 160 mm for an upright wall) with real-size slots for your Skådis hooks, plus access holes with cover caps, an M4 hole and a snap-pin hole to check the fit.</li>
+        <li>Print the <b>colour &amp; fit test</b> first: your motif in miniature (160 × 120 mm, 120 × 160 mm for an upright wall) with real-size slots for your Skådis hooks, plus access holes with cover caps, an M4 hole and a snap-pin hole with a connector post and pin to check the fit.</li>
       </ul>
     </details>
   </section>
@@ -658,16 +676,45 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     "-": [ [ [ .5, 3 ], [ 3.5, 3 ] ] ]
   };
   function textPaths(text, cx, cy, maxW, maxH, stroke) {
-    const chars = [ ...String(text).toUpperCase() ];
-    const unitsW = 6.2 * chars.length - 2.2, k = Math.min(maxH / 6, (maxW - stroke) / unitsW);
+    const under = String(text).endsWith("_"), chars = [ ...String(text).replace(/_$/, "").toUpperCase() ];
+    const unitsW = 6.2 * chars.length - 2.2, k = Math.min(maxH / (under ? 8 : 6), (maxW - stroke) / unitsW), mid = under ? 2 : 3;
     const lines = [];
     chars.forEach((ch, n) => {
-      for (const pl of GLYPHS[ch] || []) lines.push(pl.map(([x, y]) => [ cx - (6.2 * n + x - unitsW / 2) * k, cy + (y - 3) * k ]));
+      for (const pl of GLYPHS[ch] || []) lines.push(pl.map(([x, y]) => [ cx - (6.2 * n + x - unitsW / 2) * k, cy + (y - mid) * k ]));
     });
+    under && lines.push([ [ cx - unitsW / 2 * k, cy - (2 + mid) * k ], [ cx + unitsW / 2 * k, cy - (2 + mid) * k ] ]);
     const co = new CL.ClipperOffset(2, 10), out = new CL.Paths;
     co.AddPaths(lines.map(toPath), CL.JoinType.jtRound, CL.EndType.etOpenRound);
     co.Execute(out, stroke / 2 * 1e3);
     return clipPaths(CL.ClipType.ctUnion, out, null);
+  }
+  function markFit(texts, spots, fits, minH, maxH, stroke) {
+    for (const text of texts) {
+      const U = 6.2 * [ ...text.replace(/_$/, "") ].length - 2.2, V = text.endsWith("_") ? 8 : 6;
+      const box = h => [ U * h / 6 + stroke, V * h / 6 + stroke ];
+      let best = null;
+      for (const [x, y] of spots) {
+        if (!fits(...box(minH), x, y)) continue;
+        let lo = minH, hi = maxH;
+        if (fits(...box(hi), x, y)) lo = hi; else for (let i = 0; i < 7; i++) {
+          const m = (lo + hi) / 2;
+          fits(...box(m), x, y) ? lo = m : hi = m;
+        }
+        (!best || lo > best.h + .05) && (best = {
+          text,
+          x,
+          y,
+          h: lo
+        });
+      }
+      if (best) return best;
+    }
+    return null;
+  }
+  const markPaths = (m, stroke) => m ? textPaths(m.text, m.x, m.y, 1 / 0, m.h * (m.text.endsWith("_") ? 8 : 6) / 6, stroke) : [];
+  function capMark(name, r) {
+    const R = r - .3;
+    return markFit(name ? [ name + "_", "^" ] : [ "^" ], [ [ 0, 0 ] ], (w, h) => Math.hypot(w / 2, h / 2) <= R, 2.4, 2 * R, .45);
   }
   function labelSpot(t) {
     let i = Math.round((t.x + t.w / 2) / SK.grid), j = Math.round((t.y + t.h / 2) / SK.grid);
@@ -1637,25 +1684,109 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
   }
   const SNAP = {
     holeR: 3.5,
-    recR: 4,
-    recD: 1.5,
     chamfer: .6,
-    stem: 1.5,
     pinR: 3.4,
-    pinTipR: 3.15,
+    flat: 2.9,
+    barbR: 3.75,
+    defl: .3,
+    headR: 4.2,
+    headCyl: .45,
+    headH: 1.25,
+    slotW: .8,
+    slotD: .4,
+    sockR: 4.75,
+    sockZ: 1.2,
+    catchZ: 1.85,
+    keyR: .8,
     slitRoot: 1,
     slitTip: 1.6,
-    barbR: 3.75,
-    catchD: 1.3,
-    barbD: 1,
-    leadR: 3.45,
-    leadD: .55,
-    tipR: 2.8,
-    tipD: .3,
-    defl: .3,
-    collar: 6,
-    collarR: 3.75
+    arm: 12
   };
+  const snapCb = cap => (cap ? 1.8 : 0) + SNAP.headCyl - (SK.csR - SNAP.headR);
+  const snapProf = (T, cap) => [ [ SNAP.holeR, snapCb(cap) + SK.csR - SNAP.holeR ], [ SK.csR, snapCb(cap) ], [ SK.csR, T ], [ SNAP.holeR + SNAP.chamfer, T ], [ SNAP.holeR, T - SNAP.chamfer ] ];
+  const SOCK_CONE = SNAP.sockZ + SNAP.sockR - SNAP.holeR;
+  function snapPinDims(gap, cap) {
+    const uc = gap + SK.T - (cap ? 1.8 : 0) - SNAP.catchZ;
+    const uk = Math.max(SNAP.headH + SNAP.keyR + .6, uc + .05 - SNAP.arm);
+    return {
+      uc,
+      uk,
+      len: uc + 1,
+      arm: uc + .05 - uk
+    };
+  }
+  function buildSnapPin(gap, cap, label) {
+    const {uc, uk} = snapPinDims(gap, cap), R = SNAP.pinR, F = SNAP.flat;
+    const halfRing = (r, s, side, clip) => {
+      const a = Math.acos(Math.min(1, s / r)), pts = [];
+      for (let i = 0; i <= 16; i++) {
+        const t = 2 * a * i / 16 - a, th = side > 0 ? t : Math.PI + t, rr = clip ? Math.min(r, clip(t)) : r;
+        pts.push([ rr * Math.cos(th), rr * Math.sin(th) ]);
+      }
+      return pts;
+    };
+    const join = (dst, rings) => {
+      const m = new Mesh;
+      ((m, rings) => {
+        const vs = rings.map(([u, pts]) => pts.map(([p, q]) => m.vert(u, p, Math.max(-F, Math.min(F, q)) + F))), n = vs[0].length;
+        for (let k = 0; k + 1 < vs.length; k++) for (let i = 0; i < n; i++) {
+          const a = vs[k][i], b = vs[k][(i + 1) % n], c = vs[k + 1][(i + 1) % n], d = vs[k + 1][i];
+          m.tri(a, b, c);
+          m.tri(a, c, d);
+        }
+        const bot = vs[0], top = vs[vs.length - 1];
+        for (let i = 1; i + 1 < n; i++) {
+          m.tri(bot[0], bot[i + 1], bot[i]);
+          m.tri(top[0], top[i], top[i + 1]);
+        }
+      })(m, rings);
+      weld(m);
+      const b = dst.nv;
+      dst.v.push(...m.v);
+      for (const i of m.t) dst.t.push(i + b);
+    };
+    const disc = (r, o = 0) => Array.from({
+      length: 40
+    }, (_, i) => {
+      const a = 2 * Math.PI * (i + o) / 40;
+      return [ r * Math.cos(a), r * Math.sin(a) ];
+    });
+    const head = new Mesh;
+    join(head, [ [ SNAP.slotD, disc(SNAP.headR) ], [ SNAP.headCyl, disc(SNAP.headR) ], [ SNAP.headH, disc(R, .5) ], [ uk - SNAP.keyR, disc(R, .5) ] ]);
+    for (const side of [ 1, -1 ]) join(head, [ [ 0, halfRing(SNAP.headR, SNAP.slotW / 2, side) ], [ SNAP.slotD + .1, halfRing(SNAP.headR, SNAP.slotW / 2, side) ] ]);
+    const kr = SNAP.keyR, lv = [ [ uk - kr - .3, R, 0 ] ];
+    for (let k = 0; k <= 8; k++) {
+      const u = uk - kr * Math.cos(Math.PI / 2 * k / 8);
+      lv.push([ u, R, 0 ]);
+    }
+    const half = u => Math.max(Math.sqrt(Math.max(0, kr * kr - (u - uk) ** 2)), u < uk ? 0 : (SNAP.slitRoot + (SNAP.slitTip - SNAP.slitRoot) * Math.min(1, (u - uk) / (uc - uk))) / 2);
+    lv.forEach(l => {
+      l[2] = half(l[0]);
+    });
+    for (let k = 1; k <= 4; k++) {
+      const u = uk + kr * Math.sin(Math.PI / 2 * k / 4);
+      lv.push([ u, R, half(u) ]);
+    }
+    for (let k = 1; k <= 10; k++) {
+      const u = uk + kr + (uc - uk - kr) * k / 10;
+      lv.push([ u, R, half(u) ]);
+    }
+    lv.push([ uc + .02, SNAP.holeR - .05, SNAP.slitTip / 2 ], [ uc + .3, SNAP.barbR, SNAP.slitTip / 2 ], [ uc + .75, SNAP.holeR - .05, SNAP.slitTip / 2 ], [ uc + 1, 2.8, SNAP.slitTip / 2 ]);
+    const h = SNAP.holeR - .03, rMax = t => SNAP.defl * Math.cos(t) + Math.sqrt(h * h - (SNAP.defl * Math.sin(t)) ** 2);
+    const arms = new Mesh;
+    for (const side of [ 1, -1 ]) join(arms, lv.map(([u, r, s]) => [ u, halfRing(r, s, side, rMax) ]));
+    return [ {
+      name: "Pin · head",
+      label,
+      mesh: head,
+      kind: "body"
+    }, {
+      name: "Pin · arms",
+      label,
+      mesh: arms,
+      kind: "body"
+    } ];
+  }
   const NODE = {
     postR: 5.5,
     plate: 5,
@@ -1666,6 +1797,12 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     padR: 6,
     accessR: 4.6
   };
+  function numberNodes(nodes) {
+    nodes.slice().sort((a, b) => Math.round(b.Y / 5) - Math.round(a.Y / 5) || a.X - b.X).forEach((n, k) => {
+      n.name = String(k + 1);
+    });
+    return nodes;
+  }
   function nodeFootprint(node, seg = 24) {
     return function hull(pts) {
       const p = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
@@ -1681,11 +1818,52 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       return lo.slice(0, -1).concat(up.slice(0, -1));
     }(node.posts.flatMap(([x, y]) => circlePolygon(x, y, NODE.postR, seg)).concat(circlePolygon(node.screw[0], node.screw[1], NODE.padR, seg)));
   }
-  function buildNode(node, gap, label, snap, pins, pinDepth, nutDepth = NODE.nutDepth) {
+  const NODE_MARK = {
+    stroke: .7,
+    minH: 3,
+    maxH: 6,
+    depth: .6,
+    cache: new Map
+  };
+  function nodeMark(node, snap) {
+    const name = node.name || "", texts = name ? [ name + "^", name, "^" ] : [ "^" ];
+    const rel = p => [ (p[0] - node.X).toFixed(2), (p[1] - node.Y).toFixed(2) ];
+    const key = [ snap ? 1 : 0, name.length, ...node.posts.map(rel), rel(node.screw) ].join();
+    if (!NODE_MARK.cache.has(key)) {
+      const fp = nodeFootprint(node, 24);
+      const holes = [ [ node.screw[0], node.screw[1], NODE.screwR ] ].concat(node.posts.map(([x, y]) => [ x, y, snap ? SNAP.sockR : NODE.nutAF / Math.sqrt(3) ]));
+      const inside = (x, y) => fp.every((a, i) => {
+        const b = fp[(i + 1) % fp.length];
+        return ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]) >= 1;
+      });
+      const fits = (w, h, x, y) => {
+        const x0 = x - w / 2, x1 = x + w / 2, y0 = y - h / 2, y1 = y + h / 2;
+        return inside(x0, y0) && inside(x1, y0) && inside(x1, y1) && inside(x0, y1) && holes.every(([cx, cy, r]) => Math.hypot(Math.max(x0 - cx, 0, cx - x1), Math.max(y0 - cy, 0, cy - y1)) >= r + .8);
+      };
+      const xs = fp.map(p => p[0]), ys = fp.map(p => p[1]), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2, spots = [];
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x += .5) for (let y = Math.min(...ys); y <= Math.max(...ys); y += .5) spots.push([ x, y ]);
+      spots.sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my));
+      const m = markFit(texts, spots, fits, NODE_MARK.minH, NODE_MARK.maxH, NODE_MARK.stroke);
+      NODE_MARK.cache.set(key, m && {
+        i: texts.indexOf(m.text),
+        dx: m.x - node.X,
+        dy: m.y - node.Y,
+        h: m.h
+      });
+    }
+    const c = NODE_MARK.cache.get(key);
+    return c && {
+      text: texts[c.i],
+      x: node.X + c.dx,
+      y: node.Y + c.dy,
+      h: c.h
+    };
+  }
+  function buildNode(node, gap, label, snap, nutDepth = NODE.nutDepth, mark = !1) {
     const G = gap, parts = [], ND = Math.min(nutDepth, G - 2);
     const posts = node.posts.map(([x, y]) => toPath(circlePolygon(x, y, NODE.postR, 40)));
     const m4 = node.posts.map(([x, y]) => toPath(circlePolygon(x, y, SK.m4R, 32)));
-    const ext = (paths, z0, z1, name) => {
+    const ext0 = (paths, z0, z1, name) => {
       const mesh = new Mesh;
       for (const e of clipExPolys(CL.ClipType.ctUnion, paths, null)) extrudePoly(mesh, exToRings(e), z0, z1);
       parts.push({
@@ -1694,6 +1872,14 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         mesh,
         kind: "body"
       });
+    };
+    const txt = mark ? markPaths(nodeMark(node, snap), NODE_MARK.stroke) : [];
+    const ext = (paths, z0, z1, name) => {
+      if (txt.length && 0 === z0) {
+        ext0(clipPaths(CL.ClipType.ctDifference, paths, txt), 0, NODE_MARK.depth, name + " · number");
+        z0 = NODE_MARK.depth;
+      }
+      ext0(paths, z0, z1, name);
     };
     const [sx, sy] = node.screw;
     const plate = clipPaths(CL.ClipType.ctUnion, [ toPath(nodeFootprint(node, 40)) ].concat(posts), null);
@@ -1707,132 +1893,20 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     }(x, y, NODE.nutAF)));
     const screw = [ toPath(circlePolygon(sx, sy, NODE.screwR, 32)) ], head = [ toPath(circlePolygon(sx, sy, NODE.headR, 40)) ];
     if (snap) {
-      ext(clipPaths(CL.ClipType.ctDifference, plate, screw), 0, NODE.nutDepth, "Plate");
-      ext(clipPaths(CL.ClipType.ctDifference, plate, head), NODE.nutDepth, NODE.plate, "Plate (screw head)");
-      const collar = Math.min(SNAP.collar, G - NODE.plate - 1.5);
-      ext(posts, NODE.plate, G - collar, "Posts");
-      ext(clipPaths(CL.ClipType.ctDifference, posts, node.posts.map(([x, y]) => toPath(circlePolygon(x, y, SNAP.collarR, 48)))), G - collar, G, "Collars");
-      const zs = G - collar;
-      const stems = new Mesh, arms = new Mesh, tips = new Map;
-      node.posts.forEach(([x, y], q) => {
-        lathe(stems, x, y, [ [ 0, zs ], [ SNAP.collarR, zs ], [ SNAP.pinR, zs + SNAP.stem ], [ 0, zs + SNAP.stem ] ], 48);
-        const f = pins && pins[q], plain = !f || !f.regions && f.label === label;
-        !function snapArms(mesh, cx, cy, z0, zG, zf, face) {
-          const zc = zf - SNAP.catchD, lv = [];
-          const slit = z => SNAP.slitRoot + (SNAP.slitTip - SNAP.slitRoot) * Math.min(1, Math.max(0, (z - z0) / (zc - z0)));
-          for (let k = 0; k <= 6; k++) {
-            const z = z0 + (zG - z0) * k / 6;
-            lv.push([ z, SNAP.pinR, slit(z) ]);
-          }
-          for (let k = 1; k <= 4; k++) {
-            const z = zG + (zc - zG) * k / 4;
-            lv.push([ z, SNAP.pinR + (SNAP.pinTipR - SNAP.pinR) * k / 4, slit(z) ]);
-          }
-          lv.push([ zc + .02, SNAP.holeR - .05, SNAP.slitTip ], [ zf - SNAP.barbD, SNAP.barbR, SNAP.slitTip ], [ zf - SNAP.leadD, SNAP.leadR, SNAP.slitTip ], [ zf - SNAP.tipD, SNAP.tipR, SNAP.slitTip ]);
-          const h = SNAP.holeR - .03, rMax = t => SNAP.defl * Math.cos(t) + Math.sqrt(h * h - (SNAP.defl * Math.sin(t)) ** 2);
-          for (const side of [ 1, -1 ]) {
-            const rings = lv.map(([z, r, w]) => {
-              const a = Math.acos(w / 2 / r), pts = [];
-              for (let i = 0; i <= 14; i++) {
-                const t = 2 * a * i / 14 - a, th = side > 0 ? t : Math.PI + t, R = Math.min(r, rMax(t));
-                pts.push([ cx + R * Math.cos(th), cy + R * Math.sin(th), z ]);
-              }
-              return pts;
-            });
-            const lerp = (A, B, f) => A.map((p, i) => p.map((v, q) => v + (B[i][q] - v) * f));
-            let lo = rings, hi = null;
-            if (face) {
-              const zCut = rings[rings.length - 1][0][2] - Math.min(Math.max(face.depth, .2), SNAP.barbD - SNAP.tipD);
-              let k = 0;
-              for (;k + 1 < rings.length && rings[k + 1][0][2] <= zCut + 1e-6; ) k++;
-              const zk = rings[k][0][2];
-              if (Math.abs(zk - zCut) < 1e-6) {
-                lo = rings.slice(0, k + 1);
-                hi = rings.slice(k);
-              } else {
-                const cut = lerp(rings[k], rings[k + 1], (zCut - zk) / (rings[k + 1][0][2] - zk));
-                lo = rings.slice(0, k + 1).concat([ cut ]);
-                hi = [ cut ].concat(rings.slice(k + 1));
-              }
-            }
-            loft(mesh, lo);
-            if (!hi) continue;
-            const tip = lbl => {
-              face.tips.has(lbl) || face.tips.set(lbl, new Mesh);
-              return face.tips.get(lbl);
-            };
-            if (!(face.regions && face.regions.filter(p => p && p.length).length > 1)) {
-              loft(tip(void 0 !== face.label ? face.label : face.regions.findIndex(p => p && p.length)), hi);
-              continue;
-            }
-            const z1 = hi[0][0][2], z2 = hi[hi.length - 1][0][2], cuts = [ z1 ];
-            for (let z = .2 * (Math.floor(z1 / .2 + 1e-6) + 1); z < z2 - .02; z += .2) z > z1 + .02 && cuts.push(z);
-            cuts.push(z2);
-            const ringAt = z => {
-              let j = 0;
-              for (;j + 2 < hi.length && hi[j + 1][0][2] < z; ) j++;
-              return lerp(hi[j], hi[j + 1], (z - hi[j][0][2]) / (hi[j + 1][0][2] - hi[j][0][2]));
-            };
-            const off = (p, d) => {
-              const co = new CL.ClipperOffset(2, .25), o2 = new CL.Paths;
-              co.AddPaths(p, CL.JoinType.jtMiter, CL.EndType.etClosedPolygon);
-              co.Execute(o2, d);
-              return o2;
-            };
-            const append = (m, s) => {
-              const b = m.nv;
-              m.v.push(...s.v);
-              for (const i of s.t) m.t.push(i + b);
-            };
-            for (let q = 0; q + 1 < cuts.length; q++) {
-              const za = cuts[q], zb = cuts[q + 1], arm = [ toPath(ringAt((za + zb) / 2).map(p => [ p[0] - cx, p[1] - cy ])) ];
-              face.regions.forEach((paths, lbl) => {
-                if (!paths || !paths.length) return;
-                const ex = unpinch(clipExPolys(CL.ClipType.ctUnion, off(off(off(clipPaths(CL.ClipType.ctIntersection, paths, arm), -10), 20), -11), null));
-                if (!ex.length) return;
-                const slab = new Mesh;
-                ex.forEach(e => extrudePoly(slab, exToRings(e).map(r => r.map(([x, y]) => [ x + cx, y + cy ])), za, zb));
-                weld(slab);
-                append(tip(lbl), slab);
-              });
-            }
-          }
-          function loft(m, rs) {
-            const vs = rs.map(r => r.map(p => m.vert(p[0], p[1], p[2]))), n = vs[0].length;
-            for (let k = 0; k + 1 < vs.length; k++) for (let i = 0; i < n; i++) {
-              const a = vs[k][i], b = vs[k][(i + 1) % n], c = vs[k + 1][(i + 1) % n], d = vs[k + 1][i];
-              m.tri(a, b, c);
-              m.tri(a, c, d);
-            }
-            const bot = vs[0], top = vs[vs.length - 1];
-            for (let i = 1; i + 1 < n; i++) {
-              m.tri(bot[0], bot[i + 1], bot[i]);
-              m.tri(top[0], top[i], top[i + 1]);
-            }
-          }
-        }(arms, x, y, zs + SNAP.stem, G, G + SK.T, plain ? null : Object.assign({
-          depth: pinDepth || 0,
-          tips
-        }, f));
-      });
+      const seat = node.posts.map(([x, y]) => toPath(circlePolygon(x, y, SNAP.sockR, 48))), bore = node.posts.map(([x, y]) => toPath(circlePolygon(x, y, SNAP.holeR, 48)));
+      ext(clipPaths(CL.ClipType.ctDifference, plate, screw.concat(seat)), 0, SOCK_CONE, "Plate (pin seats)");
+      ext(clipPaths(CL.ClipType.ctDifference, plate, screw.concat(bore)), SOCK_CONE, NODE.nutDepth, "Plate");
+      ext(clipPaths(CL.ClipType.ctDifference, plate, head.concat(bore)), NODE.nutDepth, NODE.plate, "Plate (screw head)");
+      ext(clipPaths(CL.ClipType.ctDifference, posts, bore), NODE.plate, G, "Posts");
+      const cone = new Mesh;
+      node.posts.forEach(([x, y]) => lathe(cone, x, y, [ [ SNAP.sockR, SNAP.sockZ ], [ SNAP.sockR, SOCK_CONE ], [ SNAP.holeR, SOCK_CONE ] ], 48));
       parts.push({
-        name: "Snap pins · stems",
+        name: "Pin seats (cones)",
         label,
-        mesh: stems,
-        kind: "body"
-      }, {
-        name: "Snap pins",
-        label,
-        mesh: arms,
+        mesh: cone,
         kind: "body"
       });
       parts.forEach(p => weld(p.mesh));
-      for (const [lbl, mesh] of [ ...tips ].sort((a, b) => a[0] - b[0])) parts.push({
-        name: `Snap pins · tips (colour ${lbl + 1})`,
-        label: lbl,
-        mesh,
-        kind: "color"
-      });
       return parts;
     }
     ext(clipPaths(CL.ClipType.ctDifference, plate, nuts.concat(screw)), 0, NODE.nutDepth, "Plate (nut pockets)");
@@ -1856,7 +1930,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     footIn: .2,
     lead: .6
   };
-  function buildPlug(label, bodyLabel = label, depth = 0, regions = null, dims = null) {
+  function buildPlug(label, bodyLabel = label, depth = 0, regions = null, dims = null, mark = null) {
     const PR = dims ? dims.r : PLUG.r, PRIB = dims ? dims.rib : PLUG.rib, PH = dims ? dims.h : SK.T, LEAD = dims ? .4 : PLUG.lead;
     const ribs = [ 0, 1, 2 ].map(k => {
       const a = 2 * k * Math.PI / 3, c = Math.cos(a), sn = Math.sin(a), w = PLUG.ribW / 2;
@@ -1894,10 +1968,31 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       }) : D > a && out.push(part(name + " (colour)", label, "color", m => sets.forEach(r => extrudePoly(m, r, a, Math.min(b, D)))));
       D < b && out.push(part(name, bodyLabel, "body", m => sets.forEach(r => extrudePoly(m, r, Math.max(a, D), b))));
     }
-    out.push(part("Cap · lead-in", bodyLabel, "body", m => lathe(m, 0, 0, [ [ 0, z2 ], [ PR, z2 ], [ PR, PH - LEAD ], [ PR - LEAD, PH ], [ 0, PH ] ], 48)));
+    if (null == mark) out.push(part("Cap · lead-in", bodyLabel, "body", m => lathe(m, 0, 0, [ [ 0, z2 ], [ PR, z2 ], [ PR, PH - LEAD ], [ PR - LEAD, PH ], [ 0, PH ] ], 48))); else {
+      const zE = PH - .4, rT = PR - LEAD, prof = [ [ 0, z2 ], [ PR, z2 ], [ PR, Math.min(PH - LEAD, zE) ] ];
+      zE > PH - LEAD && prof.push([ PR - (zE - (PH - LEAD)), zE ]);
+      prof.push([ 0, zE ]);
+      out.push(part("Cap · lead-in", bodyLabel, "body", m => lathe(m, 0, 0, prof, 48)));
+      const txt = markPaths(capMark(mark, rT), .45);
+      out.push(part("Cap · back (number)", bodyLabel, "body", m => clipExPolys(CL.ClipType.ctDifference, [ toPath(circlePolygon(0, 0, rT, 48)) ], txt).forEach(e => extrudePoly(m, exToRings(e), zE, PH))));
+    }
     return out;
   }
   const api = {
+    buildSnapPin,
+    buildTestPost: function buildTestPost(gap, label) {
+      const m = new Mesh;
+      lathe(m, 0, 0, [ [ SNAP.sockR, 0 ], [ 9, 0 ], [ 9, NODE.plate ], [ NODE.postR, NODE.plate ], [ NODE.postR, gap ], [ SNAP.holeR, gap ], [ SNAP.holeR, SOCK_CONE ], [ SNAP.sockR, SNAP.sockZ ] ], 64);
+      weld(m);
+      return [ {
+        name: "Test post",
+        label,
+        mesh: m,
+        kind: "body"
+      } ];
+    },
+    snapPinDims,
+    SNAP,
     VectorCanvas: class VectorCanvas {
       constructor(width, height, r, H) {
         this.canvas = {
@@ -2525,8 +2620,8 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         }
         for (const [ax, ay] of o.access || []) ax + 6 < t.x || ax - 6 > t.x + t.w || ay + 6 < t.y || ay - 6 > t.y + t.h || holeRaw.push(toPath(circlePolygon(ax, ay, NODE.accessR, 40)));
         const m4 = o.m4 ? t.m4 || m4Centers(t) : [];
-        for (const [cx, cy] of m4) holeRaw.push(toPath(circlePolygon(cx, cy, o.snap ? SNAP.recR : SK.csR)));
-        for (const [cx, cy] of o.snapHoles || []) holeRaw.push(toPath(circlePolygon(cx, cy, SNAP.recR)));
+        for (const [cx, cy] of m4) holeRaw.push(toPath(circlePolygon(cx, cy, SK.csR)));
+        for (const [cx, cy] of o.snapHoles || []) holeRaw.push(toPath(circlePolygon(cx, cy, SK.csR)));
         return {
           outline,
           holeRaw,
@@ -2654,7 +2749,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         const cs = new Mesh;
         const zc = Math.min(SK.T, SK.csR - SK.m4R);
         if (o.snap) {
-          for (const [cx, cy] of m4) lathe(cs, cx, cy, [ [ SNAP.holeR, SNAP.recD ], [ SNAP.recR, SNAP.recD ], [ SNAP.recR, SK.T ], [ SNAP.holeR + SNAP.chamfer, SK.T ], [ SNAP.holeR, SK.T - SNAP.chamfer ] ], 48);
+          for (const [cx, cy] of m4) lathe(cs, cx, cy, snapProf(SK.T, o.screwCap), 48);
           parts.push({
             name: "Snap-pin holes",
             label: o.bodyLabel,
@@ -2683,7 +2778,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       }
       if (o.snapHoles && o.snapHoles.length) {
         const sp = new Mesh;
-        for (const [cx, cy] of o.snapHoles) lathe(sp, cx, cy, [ [ SNAP.holeR, SNAP.recD ], [ SNAP.recR, SNAP.recD ], [ SNAP.recR, SK.T ], [ SNAP.holeR + SNAP.chamfer, SK.T ], [ SNAP.holeR, SK.T - SNAP.chamfer ] ], 48);
+        for (const [cx, cy] of o.snapHoles) lathe(sp, cx, cy, snapProf(SK.T, o.screwCap), 48);
         parts.push({
           name: "Snap-pin holes",
           label: o.bodyLabel,
@@ -2741,14 +2836,14 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       const names = tiles.map(tr => `${tr.tile.name} (${tr.tile.w}x${tr.tile.h})`);
       const capItem = (c, plate, px, py) => ({
         name: c.name,
-        parts: buildPlug(c.label, opts.capBody, opts.capDepth, c.regions, c.dims),
+        parts: buildPlug(c.label, opts.capBody, opts.capDepth, c.regions, c.dims, c.mark),
         plate,
         px,
         py,
         cx: 0,
         cy: 0,
         zc: SK.T / 2,
-        mirror: !!c.regions
+        mirror: !!c.regions || null != c.mark
       });
       const perRow = Math.max(1, Math.floor((bedW - 120) / 13)), left = [];
       tiles.forEach((tr, i) => {
@@ -2825,14 +2920,14 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
           screw
         });
       }));
-      return nodes;
+      return numberNodes(nodes);
     },
     buildNode,
     buildNodes3MF: function buildNodes3MF(nodes, gap, label, opts) {
       const bedW = opts.bedW || 256, bedD = opts.bedD || 256, items = [];
       let plate = 0, x = 8, y = 8, rowH = 0;
-      nodes.forEach((n, k) => {
-        const fp = nodeFootprint(n), xs = fp.map(p => p[0]), ys = fp.map(p => p[1]);
+      nodes.map((n, k) => k).sort((a, b) => (+nodes[a].name || a + 1) - (+nodes[b].name || b + 1)).forEach(k => {
+        const n = nodes[k], fp = nodeFootprint(n), xs = fp.map(p => p[0]), ys = fp.map(p => p[1]);
         const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), w = x1 - x0, h = y1 - y0;
         if (x + w > bedW - 8) {
           x = 8;
@@ -2847,7 +2942,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         }
         items.push({
           name: `Connector ${n.name || k + 1}`,
-          parts: buildNode(n, gap, label, opts.snap, opts.pins && opts.pins[k], opts.pinDepth, opts.nutDepth),
+          parts: buildNode(n, gap, label, opts.snap, opts.nutDepth, opts.marks),
           plate,
           px: x + w / 2,
           py: y + h / 2,
@@ -2880,6 +2975,26 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
           });
         });
         for (let i = 0, n = Math.ceil(plugs.length / per); i < n; i++) names.push(`Access-hole caps ${i + 1}`);
+      }
+      if (opts.snap) {
+        const pins = nodes.reduce((a, n) => a + n.posts.length, 0), len = snapPinDims(gap, opts.pinCap).len, w = 2 * SNAP.headR;
+        const cols = Math.max(1, Math.floor((bedW - 16 + 4) / (len + 4))), per = cols * Math.max(1, Math.floor((bedD - 16 + 3) / (w + 3))), p0 = names.length;
+        const parts = buildSnapPin(gap, opts.pinCap, label);
+        for (let k = 0; k < pins; k++) {
+          const q = k % per;
+          items.push({
+            name: `Snap pin ${k + 1}`,
+            parts,
+            plate: p0 + Math.floor(k / per),
+            px: 8 + len / 2 + q % cols * (len + 4),
+            py: 8 + w / 2 + Math.floor(q / cols) * (w + 3),
+            cx: len / 2,
+            cy: 0,
+            zc: SNAP.flat,
+            mirror: !1
+          });
+        }
+        for (let i = 0, n = Math.ceil(pins / per); i < n; i++) names.push(`Snap pins ${i + 1}`);
       }
       return pack3MF(items, names, opts);
     },
@@ -3211,6 +3326,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
             Y: cy
           });
         }
+        numberNodes(L.nodes);
         L.slots = L.slots.filter(sl => L.nodes.every(n => slotDist(n.screw[0], n.screw[1], sl) >= NODE.accessR + 1.5));
       }
       const ac = (L.nodes || []).map(n => n.screw);
@@ -3236,7 +3352,9 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       }
       return L;
     },
-    insideWall
+    insideWall,
+    capMark,
+    nodeMark
   };
   "undefined" != typeof module && module.exports ? module.exports = api : root.SkadisCore = api;
 }("undefined" != typeof window ? window : globalThis);
@@ -3293,9 +3411,21 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     saver: !1,
     src: "scene",
     scene: "berg",
+    pattern: "topo",
+    pat: {
+      lw: 2.5,
+      sp: 14,
+      j: .5,
+      dash: !1,
+      dl: 6
+    },
     img: null,
     imgName: "",
     imgBg: "#ffffff",
+    filt: "none",
+    temp: 0,
+    flipX: !1,
+    flipY: !1,
     shape: "donut",
     shp: {
       rx: -35,
@@ -3320,6 +3450,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     ams: 4,
     res: .25,
     nodes: !0,
+    engrave: !0,
     gap: 20,
     line: [ 0, 1 ],
     r: .25,
@@ -3970,6 +4101,267 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       }
     }
   } ];
+  function makeNoise(rnd) {
+    const N = 256, perm = new Uint8Array(512), val = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      perm[i] = i;
+      val[i] = 2 * rnd() - 1;
+    }
+    for (let i = 255; i > 0; i--) {
+      const k = Math.floor(rnd() * (i + 1));
+      [perm[i], perm[k]] = [ perm[k], perm[i] ];
+    }
+    for (let i = 0; i < N; i++) perm[N + i] = perm[i];
+    const v = (x, y) => val[perm[(255 & x) + perm[255 & y]]];
+    const sm = t => t * t * (3 - 2 * t);
+    const n1 = (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = sm(x - xi), fy = sm(y - yi);
+      const a = v(xi, yi), b = v(xi + 1, yi), c = v(xi, yi + 1);
+      return a + (b - a) * fx + (c - a) * fy + (a - b - c + v(xi + 1, yi + 1)) * fx * fy;
+    };
+    return (x, y, oct = 3) => {
+      let s = 0, amp = 1, f = 1, tot = 0;
+      for (let o = 0; o < oct; o++) {
+        s += amp * n1(x * f + 17.3 * o, y * f - 9.1 * o);
+        tot += amp;
+        amp *= .5;
+        f *= 2;
+      }
+      return s / tot;
+    };
+  }
+  function strokePath(ctx, pts, col, lw) {
+    if (!(pts.length < 2)) {
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+  }
+  const lineCol = (c, i) => c[1 + (i % (c.length - 1) + (c.length - 1)) % (c.length - 1)];
+  const area = (w, h, P) => {
+    if (P.view) return P.view;
+    const V = P.vis || 1.5 * Math.max(w, h);
+    return [ Math.max(-w, w / 2 - V), Math.max(-h, h / 2 - V), Math.min(2 * w, w / 2 + V), Math.min(2 * h, h / 2 + V) ];
+  };
+  const cellRnd = seed => (i, k, n = 0) => {
+    let x = Math.imul(i, 374761393) ^ Math.imul(k, 668265263) ^ Math.imul(n, 1274126177) ^ seed;
+    x = Math.imul(x ^ x >>> 13, 1274126177);
+    x ^= x >>> 16;
+    return (x >>> 0) / 4294967296;
+  };
+  function drawPattern(pt, ctx, w, h, rnd, c, P) {
+    const m = ctx.getTransform().invertSelf(), cw = ctx.canvas.width, chh = ctx.canvas.height;
+    const xs = [], ys = [];
+    for (const [x, y] of [ [ 0, 0 ], [ cw, 0 ], [ 0, chh ], [ cw, chh ] ]) {
+      xs.push(m.a * x + m.c * y + m.e);
+      ys.push(m.b * x + m.d * y + m.f);
+    }
+    const B = Math.max(w, h) / 2, pad = .1 * Math.max(w, h);
+    P = Object.assign({}, P, {
+      view: [ Math.floor((Math.min(...xs) - pad) / B) * B, Math.floor((Math.min(...ys) - pad) / B) * B, Math.ceil((Math.max(...xs) + pad) / B) * B, Math.ceil((Math.max(...ys) + pad) / B) * B ]
+    });
+    ctx.save();
+    ctx.fillStyle = c[0];
+    ctx.fillRect(P.view[0], P.view[1], P.view[2] - P.view[0], P.view[3] - P.view[1]);
+    P.dash && ctx.setLineDash([ Math.max(.01, P.dl - P.lw) * P.u, (Math.max(P.dl, 1.5) + P.lw) * P.u ]);
+    pt.draw(ctx, w, h, rnd, c, P);
+    ctx.restore();
+  }
+  function chainSegs(segs) {
+    const key = q => Math.round(64 * q[0]) + "," + Math.round(64 * q[1]), ends = new Map, used = new Uint8Array(segs.length / 2), out = [];
+    segs.forEach((q, e) => {
+      const k = key(q);
+      ends.has(k) || ends.set(k, []);
+      ends.get(k).push(e);
+    });
+    const walk = (line, e) => {
+      for (;;) {
+        const nx = ends.get(key(segs[e])).find(f => !used[f >> 1]);
+        if (void 0 === nx) return;
+        used[nx >> 1] = 1;
+        e = 1 ^ nx;
+        line.push(segs[e]);
+      }
+    };
+    for (let s = 0; s < used.length; s++) if (!used[s]) {
+      used[s] = 1;
+      const fwd = [ segs[2 * s], segs[2 * s + 1] ], back = [ segs[2 * s] ];
+      walk(fwd, 2 * s + 1);
+      walk(back, 2 * s);
+      out.push(back.slice(1).reverse().concat(fwd));
+    }
+    return out;
+  }
+  const imod = (a, m) => (a % m + m) % m;
+  const ISO = [ [ "isov", "V blocks", [ "#f3dca0", "#d39a5c", "#6b4330", "#2b2b2b" ], (i, k) => {
+    const q = imod(i - k + 1, 3) - 1, ck = q > 0 ? k + q : k;
+    return -2 * ck + ((q > 0 ? i : i - q) - ck) / 3;
+  }, 6, "V-shaped blocks stacked in staggered columns, like an Escher staircase." ], [ "isocube", "Cubes", [ "#e8dbb7", "#56b7e6", "#042f56", "#000000" ], (i, k) => imod(i + k, 3), 4, "Tumbling blocks: cubes packed edge to edge." ], [ "isostairs", "Block stairs", [ "#ffffff", "#f5547c", "#482960", "#000000" ], (i, k) => imod(i, 3) + imod(k, 3), 6, "Little stairs of three blocks each way, packed into a big repeat." ] ];
+  const PATTERNS = [ {
+    id: "topo",
+    name: "Contour lines",
+    colors: [ "#e8dbb7", "#042f56", "#b15533", "#61c680" ],
+    tip: "Height lines of a random landscape, like a hiking map. Randomness makes the terrain rougher.",
+    draw(ctx, w, h, rnd, c, P) {
+      const {u, lw, sp, j} = P, noise = makeNoise(rnd);
+      ctx.fillStyle = c[0];
+      ctx.fillRect(-w, -h, 3 * w, 3 * h);
+      const scale = (420 - 300 * j) * u, oct = 2 + Math.round(3 * j);
+      const [ax0, ay0, ax1, ay1] = area(w, h, P), cell = Math.max(2, 3 * u);
+      const X0 = Math.floor(ax0 / cell) * cell, Y0 = Math.floor(ay0 / cell) * cell, nx = Math.ceil((ax1 - X0) / cell) + 1, ny = Math.ceil((ay1 - Y0) / cell) + 1;
+      const f = new Float32Array(nx * ny);
+      for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) f[y * nx + x] = noise((X0 + x * cell) / scale, (Y0 + y * cell) / scale, oct);
+      let g = 0, gn = 0;
+      for (let y = 0; y <= h; y += h / 24) for (let x = 0; x <= w; x += w / 24) {
+        const f0 = noise(x / scale, y / scale, oct);
+        g += Math.hypot(noise((x + cell) / scale, y / scale, oct) - f0, noise(x / scale, (y + cell) / scale, oct) - f0) / cell;
+        gn++;
+      }
+      const step = g / gn * sp * u;
+      const paths = new Map;
+      for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
+        const a = f[y * nx + x], b = f[y * nx + x + 1], d = f[(y + 1) * nx + x], e = f[(y + 1) * nx + x + 1];
+        const lo = Math.ceil(Math.min(a, b, d, e) / step), hi = Math.floor(Math.max(a, b, d, e) / step);
+        for (let L = lo; L <= hi; L++) {
+          const v = L * step, px = X0 + x * cell, py = Y0 + y * cell, pts = [];
+          a < v != b < v && pts.push([ px + cell * (v - a) / (b - a), py ]);
+          b < v != e < v && pts.push([ px + cell, py + cell * (v - b) / (e - b) ]);
+          d < v != e < v && pts.push([ px + cell * (v - d) / (e - d), py + cell ]);
+          a < v != d < v && pts.push([ px, py + cell * (v - a) / (d - a) ]);
+          if (pts.length >= 2) {
+            paths.has(L) || paths.set(L, []);
+            paths.get(L).push(pts[0], pts[1]);
+            4 === pts.length && paths.get(L).push(pts[2], pts[3]);
+          }
+        }
+      }
+      ctx.lineCap = "round";
+      ctx.lineWidth = lw * u;
+      for (const [L, segs] of paths) {
+        ctx.beginPath();
+        if (P.dash) {
+          ctx.lineJoin = "round";
+          for (const ln of chainSegs(segs)) ln.forEach(([x, y], q) => q ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        } else for (let k = 0; k < segs.length; k += 2) {
+          ctx.moveTo(segs[k][0], segs[k][1]);
+          ctx.lineTo(segs[k + 1][0], segs[k + 1][1]);
+        }
+        ctx.strokeStyle = lineCol(c, Math.abs(L) % 5 == 0 && c.length > 2 ? 1 : L);
+        ctx.stroke();
+      }
+    }
+  }, {
+    id: "waves",
+    name: "Waves",
+    colors: [ "#a3d8e1", "#0078bf", "#042f56", "#ffffff" ],
+    tip: "Parallel wavy lines that slowly shift their phase. Randomness adds irregular swells.",
+    draw(ctx, w, h, rnd, c, P) {
+      const {u, lw, sp, j} = P, noise = makeNoise(rnd);
+      ctx.fillStyle = c[0];
+      ctx.fillRect(-w, -h, 3 * w, 3 * h);
+      const d = sp * u, lambda = (120 + 160 * rnd()) * u, A = d * (.6 + 1.6 * j), [ax0, ay0, ax1, ay1] = area(w, h, P), M = A + 1.5 * d;
+      for (let i = Math.floor((ay0 - M) / d); i * d < ay1 + M; i++) {
+        const pts = [], y0 = i * d, ph = y0 / (.35 * h) * Math.PI;
+        for (let x = ax0 - d; x <= ax1 + d; x += Math.max(1, 2 * u)) pts.push([ x, y0 + A * Math.sin(2 * Math.PI * x / lambda + ph) + j * d * 1.5 * noise(x / (160 * u), y0 / (160 * u), 2) ]);
+        strokePath(ctx, pts, lineCol(c, i), lw * u);
+      }
+    }
+  }, {
+    id: "truchet",
+    name: "Truchet",
+    colors: [ "#e8dbb7", "#de4343", "#042f56", "#fec600" ],
+    tip: "Tiles with two quarter-circle arcs that join into endless winding paths. Spacing sets the tile size; randomness mixes ordered and random tiles.",
+    draw(ctx, w, h, rnd, c, P) {
+      const {u, lw, sp, j} = P, hr = cellRnd(Math.floor(rnd() * 2 ** 31));
+      ctx.fillStyle = c[0];
+      ctx.fillRect(-w, -h, 3 * w, 3 * h);
+      const s = 2 * sp * u, [ax0, ay0, ax1, ay1] = area(w, h, P);
+      ctx.lineWidth = lw * u;
+      ctx.lineCap = "butt";
+      for (let iy = Math.floor(ay0 / s) - 1; iy * s < ay1; iy++) {
+        const y = iy * s;
+        for (let ix = Math.floor(ax0 / s) - 1; ix * s < ax1; ix++) {
+          const x = ix * s;
+          const flip = hr(ix, iy) < j ? hr(ix, iy, 1) < .5 : !(ix + iy & 1);
+          const col = lineCol(c, Math.floor(3 * hr(ix, iy, 2)));
+          ctx.strokeStyle = col;
+          ctx.beginPath();
+          if (flip) {
+            ctx.arc(x, y, s / 2, 0, Math.PI / 2);
+            ctx.moveTo(x + s, y + s / 2);
+            ctx.arc(x + s, y + s, s / 2, -Math.PI / 2, Math.PI, !0);
+          } else {
+            ctx.moveTo(x + s / 2, y);
+            ctx.arc(x + s, y, s / 2, Math.PI, Math.PI / 2, !0);
+            ctx.moveTo(x, y + s / 2);
+            ctx.arc(x, y + s, s / 2, -Math.PI / 2, 0);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+  }, ...ISO.map(([id, name, colors, f, depth, tip]) => ({
+    id,
+    name,
+    colors,
+    iso: !0,
+    tip: tip + " Colour 1 is the top of the blocks, colours 2 and 3 the left and right sides; with 4 colours the edges are drawn in colour 4 (line width). Spacing sets the block size; randomness lifts or lowers single blocks.",
+    draw(ctx, w, h, rnd, c, P) {
+      !function drawIsoBlocks(ctx, w, h, rnd, c, P, f, depth) {
+        const {u, lw, sp, j} = P, hr = cellRnd(Math.floor(rnd() * 2 ** 31)), s = 2.5 * sp * u, c30 = Math.cos(Math.PI / 6);
+        const [x0, y0, x1, y1] = area(w, h, P), cx = w / 2, cy = h / 2;
+        const ht = (i, k) => f(i, k) + (hr(i, k) < .4 * j ? hr(i, k, 1) < .5 ? 1 : -1 : 0);
+        const X = (i, k) => cx + (i - k) * c30 * s, Y = (i, k, z) => cy + ((i + k) / 2 - z) * s;
+        const dA = Math.floor((x0 - cx) / (c30 * s)) - 2, dB = Math.ceil((x1 - cx) / (c30 * s)) + 2;
+        const T = Math.ceil(4 * (y1 - y0) / s + 4 * Math.max(-dA, dB) + 2 * depth + 20), tm = Math.round(2 * ((y0 + y1) / 2 - cy) / s);
+        const cols = [];
+        for (let d = dA; d <= dB; d++) for (let t = tm - T; t <= tm + T; t++) {
+          if (t + d & 1) continue;
+          const i = (t + d) / 2, k = (t - d) / 2, z = ht(i, k), yt = Y(i, k, z);
+          yt > y0 - (depth + 1.5) * s && yt < y1 + s && cols.push([ t, i, k, z ]);
+        }
+        cols.sort((a, b) => a[0] - b[0]);
+        const edge = c.length >= 4 ? c[3] : null;
+        const face = (pts, col) => {
+          ctx.beginPath();
+          pts.forEach(([x, y], n) => n ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+          ctx.closePath();
+          ctx.fillStyle = col;
+          ctx.fill();
+        };
+        const line = (a, b) => {
+          ctx.moveTo(a[0], a[1]);
+          ctx.lineTo(b[0], b[1]);
+        };
+        for (const [, i, k, z] of cols) {
+          const z0 = z - depth, p = (a, b, zz) => [ X(a, b), Y(a, b, zz) ];
+          face([ p(i + 1, k, z), p(i + 1, k + 1, z), p(i + 1, k + 1, z0), p(i + 1, k, z0) ], c[2 % c.length]);
+          face([ p(i, k + 1, z), p(i + 1, k + 1, z), p(i + 1, k + 1, z0), p(i, k + 1, z0) ], c[1]);
+          face([ p(i, k, z), p(i + 1, k, z), p(i + 1, k + 1, z), p(i, k + 1, z) ], c[0]);
+          if (!edge) continue;
+          const zi0 = ht(i - 1, k), zi1 = ht(i + 1, k), zk0 = ht(i, k - 1), zk1 = ht(i, k + 1);
+          ctx.beginPath();
+          zi0 !== z && line(p(i, k, z), p(i, k + 1, z));
+          zk0 !== z && line(p(i, k, z), p(i + 1, k, z));
+          zi1 !== z && line(p(i + 1, k, z), p(i + 1, k + 1, z));
+          zk1 !== z && line(p(i, k + 1, z), p(i + 1, k + 1, z));
+          line(p(i + 1, k + 1, z), p(i + 1, k + 1, z0));
+          zk0 < z && line(p(i + 1, k, z), p(i + 1, k, Math.max(zk0, z0)));
+          zi0 < z && line(p(i, k + 1, z), p(i, k + 1, Math.max(zi0, z0)));
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = lw * u;
+          ctx.lineCap = ctx.lineJoin = "round";
+          ctx.stroke();
+        }
+      }(ctx, w, h, rnd, c, P, f, depth);
+    }
+  })) ];
+  const patternById = id => PATTERNS.find(p => p.id === id);
   const TAU = 2 * Math.PI;
   function tube(C, r, closed) {
     const N = 1200, pts = [], T = [], Nn = [], B = [];
@@ -4420,7 +4812,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     ctx.fillRect(0, 0, S.nx, S.ny);
     const w = S.nx, h = S.ny, z = S.scale / 100;
     const dx = S.offX / S.r, dy = -S.offY / S.r;
-    const vector = "shape" === S.src;
+    const vector = "pattern" === S.src || "shape" === S.src;
     if (vector) {
       ctx.fillStyle = patternColors()[0];
       ctx.fillRect(0, 0, w, h);
@@ -4436,7 +4828,52 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     if ("image" === S.src && S.img) {
       const iw = S.img.naturalWidth || S.img.width, ih = S.img.naturalHeight || S.img.height;
       const s = Math.max(w / iw, h / ih), dw = iw * s, dh = ih * s;
-      ctx.drawImage(S.img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.drawImage(function filteredImage(img = S.img) {
+        if ("none" === S.filt && !S.temp && !S.flipX && !S.flipY) return img;
+        const key = S.filt + "|" + S.temp + "|" + S.flipX + "|" + S.flipY;
+        if (img._filt && img._filt.key === key) return img._filt.cv;
+        const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+        const cv = document.createElement("canvas");
+        cv.width = iw;
+        cv.height = ih;
+        const ctx = cv.getContext("2d", {
+          willReadFrequently: !0
+        });
+        ctx.filter = {
+          none: "none",
+          bw: "grayscale(1)",
+          sepia: "sepia(1)",
+          pop: "saturate(2.2) contrast(1.35)"
+        }[S.filt];
+        if (S.flipX || S.flipY) {
+          ctx.translate(S.flipX ? iw : 0, S.flipY ? ih : 0);
+          ctx.scale(S.flipX ? -1 : 1, S.flipY ? -1 : 1);
+        }
+        ctx.drawImage(img, 0, 0, iw, ih);
+        if (S.temp) {
+          const im = ctx.getImageData(0, 0, iw, ih), d = im.data, t = .35 * S.temp;
+          for (let i = 0; i < d.length; i += 4) {
+            d[i] += t;
+            d[i + 1] += .25 * t;
+            d[i + 2] -= t;
+          }
+          ctx.putImageData(im, 0, 0);
+        }
+        img._filt = {
+          key,
+          cv
+        };
+        return cv;
+      }(), (w - dw) / 2, (h - dh) / 2, dw, dh);
+    } else if ("pattern" === S.src) {
+      const pt = patternById(S.pattern), vis = Math.hypot(w, h) / 2;
+      const q = Math.max(w, h);
+      ctx.translate((w - q) / 2, (h - q) / 2);
+      drawPattern(pt, ctx, q, q, mulberry(7919 * S.seed + 29), patternColors(), Object.assign({}, S.pat, {
+        u: z / S.r,
+        lw: Math.max(S.pat.lw, 1 / z),
+        vis
+      }));
     } else if (vector) {
       const q = Math.max(w, h);
       ctx.translate((w - q) / 2, (h - q) / 2);
@@ -4451,7 +4888,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     }
     return target || ctx.getImageData(0, 0, S.nx, S.ny);
   }
-  const patternColors = () => shapeById(S.shape).colors.slice(0, Math.max(2, Math.min(4, S.k)));
+  const patternColors = () => ("shape" === S.src ? shapeById(S.shape) : patternById(S.pattern)).colors.slice(0, Math.max(2, Math.min(4, S.k)));
   function kmeans(img, k, seed, pins = []) {
     const d = img.data, N = d.length / 4, rnd = mulberry(seed);
     const M = Math.min(N, 6e4), samp = new Float32Array(3 * M);
@@ -4511,7 +4948,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     return cent;
   }
   function quantize(img) {
-    const sc = "scene" === S.src ? sceneById(S.scene) : "shape" === S.src ? {
+    const sc = "scene" === S.src ? sceneById(S.scene) : "pattern" === S.src || "shape" === S.src ? {
       colors: patternColors()
     } : null;
     const fixed = sc && sc.colors.length === S.k ? sc.colors.map(hex2rgb) : null;
@@ -4696,7 +5133,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     });
   }
   function vectorArtwork(lab, mini) {
-    if ("scene" !== S.src || lab !== S.lab) return null;
+    if (![ "pattern", "scene" ].includes(S.src) || lab !== S.lab) return null;
     try {
       const vc = new C.VectorCanvas(S.nx, S.ny, S.r, S.H);
       renderSource(vc);
@@ -4801,6 +5238,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     S.modH = fill($("inModH"), maxH, S.modH);
   }
   let labCanvas = null;
+  let srcCanvas = null;
   const zoom = {
     z: 1,
     cx: 0,
@@ -4894,7 +5332,15 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     boardPath();
     ctx.clip("evenodd");
     ctx.imageSmoothingEnabled = s / S.r < 1.5;
-    labCanvas && ctx.drawImage(labCanvas, ox + drag.dx, oy + drag.dy, S.W * s, S.H * s);
+    if ("pick" === S.tool) {
+      if (!srcCanvas) {
+        srcCanvas = document.createElement("canvas");
+        srcCanvas.width = S.nx;
+        srcCanvas.height = S.ny;
+        srcCanvas.getContext("2d").putImageData(renderSource(), 0, 0);
+      }
+      ctx.drawImage(srcCanvas, ox, oy, S.W * s, S.H * s);
+    } else labCanvas && ctx.drawImage(labCanvas, ox + drag.dx, oy + drag.dy, S.W * s, S.H * s);
     if ($("tgHoles").checked) {
       ctx.fillStyle = css.getPropertyValue("--hole").trim() || "rgba(0,0,0,.8)";
       ctx.beginPath();
@@ -5120,7 +5566,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     !function drawMountHint() {
       const M = mounting(), el = $("mountHint");
       if (S.nodes) {
-        el.innerHTML = `${M.nodes.length} connectors (${kindText(M.kinds)}). Each one gets a Ø9 mm access hole in the tiles above its wall screw${S.plugs ? ", closed afterwards with a colour-matched cap" : ""}.<br>\n      Hardware: ${S.snap ? `none for the tiles (${M.m4} snap pins on the connectors)` : `${M.m4} × M4 × ${M.screwLen} countersunk screws + ${M.nuts} M4 nuts`} · ${M.wallScrews} × pan-head wood screws 4 × 35 mm + ${M.wallScrews} wall plugs 6 mm.`;
+        el.innerHTML = `${M.nodes.length} connectors (${kindText(M.kinds)}). Each one gets a Ø9 mm access hole in the tiles above its wall screw${S.plugs ? ", closed afterwards with a colour-matched cap" : ""}.<br>\n      Hardware: ${S.snap ? `none for the tiles (${M.m4} snap pins, printed with the connectors)` : `${M.m4} × M4 × ${M.screwLen} countersunk screws + ${M.nuts} M4 nuts`} · ${M.wallScrews} × pan-head wood screws 4 × 35 mm + ${M.wallScrews} wall plugs 6 mm.`;
         $("sumMount").textContent = `${M.nodes.length} parts · ${S.gap} mm`;
       } else {
         el.textContent = `No connectors: every tile is screwed to the wall on its own. ${11 === S.gap ? "An" : "A"} ${S.gap} mm spacer tube is printed onto the back of each corner hole (one part with the tile). Hardware: ${M.spacers} × countersunk wood screws 4 × ${M.woodLen} mm + ${M.spacers} wall plugs 6 mm.`;
@@ -5128,7 +5574,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       }
     }();
     $("sumWall").textContent = `${S.W} × ${S.H} mm${S.cutouts.length ? " (shaped)" : ""} · ${L.tiles.length} tiles`;
-    $("sumArt").textContent = "image" === S.src ? S.imgName || "Your image" : "shape" === S.src ? shapeById(S.shape).name : sceneById(S.scene).name;
+    $("sumArt").textContent = "image" === S.src ? S.imgName || "Your image" : "pattern" === S.src ? patternById(S.pattern).name : "shape" === S.src ? shapeById(S.shape).name : sceneById(S.scene).name;
     $("sumCol").textContent = `${S.pal.length} colours`;
   }
   function mounting() {
@@ -5250,7 +5696,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     S.geomVer++;
   }
   const bodyOf = () => S.body;
-  const screwCapOn = () => S.screwCaps && S.m4 && !(S.nodes && S.snap);
+  const screwCapOn = () => S.screwCaps && S.m4;
   const screwPlan = () => C.screwPlan(S.gap, screwCapOn() && S.nodes ? C.SCREW_CAP : 0);
   function filGrams() {
     const total = S.counts.reduce((a, b) => a + b, 0) || 1, area = solidArea(), out = new Array(S.pal.length).fill(0);
@@ -5333,7 +5779,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     on && ($("busyText").textContent = "Calculating …");
     $("busy").hidden = !on;
   };
-  const motif = () => (s => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.[a-z0-9]{2,5}$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "artwork")("image" === S.src ? S.imgName || "image" : "shape" === S.src ? shapeById(S.shape).name : sceneById(S.scene).name);
+  const motif = () => (s => String(s).toLowerCase().replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.[a-z0-9]{2,5}$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "artwork")("image" === S.src ? S.imgName || "image" : "pattern" === S.src ? patternById(S.pattern).name : "shape" === S.src ? shapeById(S.shape).name : sceneById(S.scene).name);
   const fileName = (kind, size = (() => `${S.W}x${S.H}`)()) => [ FILE, motif(), size, kind ].filter(Boolean).join("_");
   const dlNS = window.claude && "function" == typeof window.claude.use ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
   async function deliver(files, base) {
@@ -5407,27 +5853,6 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       }))));
     });
   }
-  function pinFaces(nodes) {
-    const R = 3.75, r = S.r, lb = S.lab, need = [];
-    const out = nodes.map(n => n.posts.map(([x, y]) => {
-      const cnt = new Array(S.pal.length).fill(0);
-      for (let gy = Math.floor((y - R) / r); gy <= Math.ceil((y + R) / r); gy++) for (let gx = Math.floor((x - R) / r); gx <= Math.ceil((x + R) / r); gx++) gx < 0 || gy < 0 || gx >= S.nx || gy >= S.ny || Math.hypot((gx + .5) * r - x, (gy + .5) * r - y) > R || cnt[lb[gy * S.nx + gx]]++;
-      const ls = [ ...cnt.keys() ].filter(l => cnt[l] * r * r >= .2);
-      if (ls.length <= 1) return {
-        label: ls.length ? ls[0] : Math.max(...cnt) ? cnt.indexOf(Math.max(...cnt)) : S.body
-      };
-      const f = {};
-      need.push([ x, y, f ]);
-      return f;
-    }));
-    if (need.length) {
-      const regs = capRegions(need.map(([x, y]) => [ x, y ]), lb, S.nx, S.ny);
-      need.forEach(([, , f], k) => {
-        f.regions = regs[k];
-      });
-    }
-    return out;
-  }
   function capColours(x, y, R = 4.62) {
     const r = S.r, lb = S.lab, cnt = new Array(S.pal.length).fill(0);
     for (let gy = Math.floor((y - R) / r); gy <= Math.ceil((y + R) / r); gy++) for (let gx = Math.floor((x - R) / r); gx <= Math.ceil((x + R) / r); gx++) gx < 0 || gy < 0 || gx >= S.nx || gy >= S.ny || Math.hypot((gx + .5) * r - x, (gy + .5) * r - y) > R || cnt[lb[gy * S.nx + gx]]++;
@@ -5439,7 +5864,8 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       const R = C.SK.csR, all = tiles.flatMap((t, i) => t.m4.map((at, k) => ({
         i,
         at,
-        name: `Screw cap ${t.name}-${k + 1}`
+        name: `${S.nodes && S.snap ? "Pin" : "Screw"} cap ${t.name}-${k + 1}`,
+        mark: S.engrave ? String(k + 1) : null
       })));
       const regs = withRegions ? capRegions(all.map(c => c.at), S.lab, S.nx, S.ny, null, R + .5) : [];
       all.forEach((c, k) => {
@@ -5454,7 +5880,8 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
             r: R - .25,
             rib: R + .02,
             h: C.SCREW_CAP
-          }
+          },
+          mark: c.mark
         });
       });
     }
@@ -5478,7 +5905,8 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         name: `Cap ${pl.name}`,
         label: pl.label,
         regions: regs[k],
-        colours: capColours(x, y)
+        colours: capColours(x, y),
+        mark: S.engrave ? pl.name : null
       });
     });
     return out;
@@ -5550,9 +5978,9 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         const nodes = C.wallNodes(S.layout);
         files[fileName("connectors") + ".3mf"] = C.buildNodes3MF(nodes, S.gap, S.body, Object.assign({
           plugs: [],
+          marks: S.engrave,
           snap: S.snap,
-          pins: S.snap ? pinFaces(nodes) : null,
-          pinDepth: S.depth,
+          pinCap: screwCapOn(),
           nutDepth: screwPlan().nutDepth
         }, bed, {
           project: projectInfo(!0)
@@ -5696,10 +6124,10 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         zc: SK.T / 2,
         mirror: !0
       } ];
-      const sc = screwCapOn(), nc = n + (sc ? 1 : 0);
+      const sc = screwCapOn(), nc = n + (sc ? 2 : 0);
       TEST.access.forEach((h, i) => items.push({
         name: `Cover cap ${i + 1}`,
-        parts: C.buildPlug(testCapLabel(lab, gw, gh, h), S.body, S.depth, capRegs[i]),
+        parts: C.buildPlug(testCapLabel(lab, gw, gh, h), S.body, S.depth, capRegs[i], null, String(i + 1)),
         plate: 0,
         px: px + 14 * (i - (nc - 1) / 2),
         py: py - H / 2 - 10,
@@ -5709,24 +6137,46 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         mirror: !0
       }));
       if (sc) {
-        const R = C.SK.csR, reg = capRegions([ TEST.m4 ], lab, gw, gh, mini, R + .5)[0];
-        items.push({
-          name: "Screw cap",
-          parts: C.buildPlug(testCapLabel(lab, gw, gh, TEST.m4), S.body, S.depth, reg, {
+        const R = C.SK.csR, regs = capRegions([ TEST.m4, TEST.snap ], lab, gw, gh, mini, R + .5);
+        [ [ "Screw cap", TEST.m4 ], [ "Pin cap", TEST.snap ] ].forEach(([name, at], j) => items.push({
+          name,
+          parts: C.buildPlug(testCapLabel(lab, gw, gh, at), S.body, S.depth, regs[j], {
             r: R - .25,
             rib: R + .02,
             h: C.SCREW_CAP
-          }),
+          }, ""),
           plate: 0,
-          px: px + 14 * (n - (nc - 1) / 2),
+          px: px + 14 * (n + j - (nc - 1) / 2),
           py: py - H / 2 - 10,
           cx: 0,
           cy: 0,
           zc: SK.T / 2,
           mirror: !0
-        });
+        }));
       }
-      const plates = [ `Colour & fit test ${size}` ];
+      const len = C.snapPinDims(S.gap, sc).len, x0 = S.bedW / 2 - (24 + len) / 2;
+      items.push({
+        name: "Test post",
+        parts: C.buildTestPost(S.gap, S.body),
+        plate: 1,
+        px: x0 + 9,
+        py: S.bedD / 2,
+        cx: 0,
+        cy: 0,
+        zc: S.gap / 2,
+        mirror: !1
+      }, {
+        name: "Snap pin",
+        parts: C.buildSnapPin(S.gap, sc, S.body),
+        plate: 1,
+        px: x0 + 24 + len / 2,
+        py: S.bedD / 2,
+        cx: len / 2,
+        cy: 0,
+        zc: C.SNAP.flat,
+        mirror: !1
+      });
+      const plates = [ `Colour & fit test ${size}`, "Snap pin test" ];
       const project = projectInfo();
       const file = C.pack3MF(items, plates, {
         bedW: S.bedW,
@@ -5915,7 +6365,22 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       const caps = S.plugs ? plugList() : null;
       MT.nodes.forEach((n, k) => {
         caps && doc.setFillColor(...hex2rgb(S.pal[caps[k].label].hex));
-        doc.circle(bx + n.screw[0] * sc, by + (S.H - n.screw[1]) * sc, Math.max(caps ? 1.1 : .8, C.NODE.accessR * sc), caps ? "FD" : "S");
+        const hx = bx + n.screw[0] * sc, hy = by + (S.H - n.screw[1]) * sc, hr = Math.max(caps ? 1.1 : .8, C.NODE.accessR * sc);
+        doc.circle(hx, hy, hr, caps ? "FD" : "S");
+        const vx = bx + bw / 2 - hx, vy = by + bh / 2 - hy, vl = Math.hypot(vx, vy) || 1, lx = hx + vx / vl * (hr + 3.4), ly = hy + vy / vl * (hr + 3.4);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7);
+        const lw = doc.getTextWidth(n.name) + 1.6;
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(...accent);
+        doc.setLineWidth(.2);
+        doc.roundedRect(lx - lw / 2, ly - 1.7, lw, 3.4, .8, .8, "FD");
+        text(n.name, lx, ly, 7, "bold", accent, {
+          align: "center",
+          baseline: "middle"
+        });
+        doc.setDrawColor(...ink);
+        doc.setLineWidth(.25);
       });
     }
     text(`${S.W} mm`, bx + bw / 2, by + bh + 5, 8, "normal", muted, {
@@ -5980,7 +6445,10 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     y += 6;
     if (MT.nodes.length) {
       heading("4  Wall connectors and hardware");
-      [ ...Object.keys(MT.kinds).sort((a, b) => b - a).map(n => [ `${MT.kinds[n]}`, "1" === n ? "single connectors (outer corners)" : `${n}-tile connectors (where ${n} tiles meet)` ]), S.snap ? [ `${MT.m4}`, "snap pins (printed on the connectors) – tiles to connectors, no screws" ] : [ `${MT.m4}`, `M4 × ${MT.screwLen} countersunk screws (ISO 10642) + ${MT.nuts} M4 nuts – tiles to connectors` ], [ `${MT.wallScrews}`, "pan-head wood screws 4 × 35 mm + wall plugs 6 mm – connectors to the wall" ] ].forEach(([n, d]) => {
+      const noRoom = S.engrave ? MT.nodes.filter(n => !/\d/.test((C.nodeMark(n, S.snap) || {
+        text: ""
+      }).text)).map(n => n.name).sort((a, b) => a - b) : [];
+      [ ...Object.keys(MT.kinds).sort((a, b) => b - a).map(n => [ `${MT.kinds[n]}`, "1" === n ? "single connectors (outer corners)" : `${n}-tile connectors (where ${n} tiles meet)` ]), S.snap ? [ `${MT.m4}`, "snap pins (printed with the connectors, on a plate of their own) – tiles to connectors, no screws" ] : [ `${MT.m4}`, `M4 × ${MT.screwLen} countersunk screws (ISO 10642) + ${MT.nuts} M4 nuts – tiles to connectors` ], [ `${MT.wallScrews}`, "pan-head wood screws 4 × 35 mm + wall plugs 6 mm – connectors to the wall" ] ].forEach(([n, d]) => {
         need(6);
         text(n, 24, y, 10, "bold", ink, {
           align: "right"
@@ -5989,16 +6457,105 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         y += 5.2;
       });
       y += 1;
-      const gl = doc.splitTextToSize(`Gap between wall and tiles: ${S.gap} mm. Connectors: separate 3MF, dashed on the plan. Round holes on the plan = access holes for the wall screws${S.plugs ? ", filled with the colour of their cover cap" : ""}.`, 178);
+      const gl = doc.splitTextToSize(`Gap between wall and tiles: ${S.gap} mm. Connectors: separate 3MF, dashed and numbered on the plan${S.engrave && noRoom.length !== MT.nodes.length ? " – each has its number on the wall side" + (noRoom.length ? ` (not ${noRoom.join(", ")}: too small)` : "") : ""}. Round holes on the plan = access holes for the wall screws${S.plugs ? ", filled with the colour of their cover cap" : ""}.`, 178);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(9);
       doc.setTextColor(...muted);
       doc.text(gl, M, y);
       y += 4 * gl.length + 2;
     }
+    let sec = MT.nodes.length ? 5 : 4;
+    const capPic = (at, R, cx, cy, d) => {
+      doc.addImage(((at, R, n = 40) => {
+        const cv = document.createElement("canvas");
+        cv.width = cv.height = n;
+        const g = cv.getContext("2d"), img = g.createImageData(n, n), lb = S.lab;
+        for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+          const dx = (i + .5) / n * 2 - 1, dy = 1 - (j + .5) / n * 2;
+          if (dx * dx + dy * dy > 1) continue;
+          const gx = Math.floor((at[0] + dx * R) / S.r), gy = Math.floor((at[1] + dy * R) / S.r);
+          const l = gx >= 0 && gy >= 0 && gx < S.nx && gy < S.ny ? lb[gy * S.nx + gx] : S.body, c = hex2rgb((S.pal[l] || S.pal[S.body]).hex), o = 4 * (j * n + i);
+          img.data[o] = c[0];
+          img.data[o + 1] = c[1];
+          img.data[o + 2] = c[2];
+          img.data[o + 3] = 255;
+        }
+        g.putImageData(img, 0, 0);
+        return cv.toDataURL("image/png");
+      })(at, R), "PNG", cx - d / 2, cy - d / 2, d, d);
+      doc.setDrawColor(...line);
+      doc.setLineWidth(.25);
+      doc.circle(cx, cy, d / 2, "S");
+    };
+    const para = str => {
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      const ls = doc.splitTextToSize(str, 178);
+      need(4.2 * ls.length + 2);
+      doc.setTextColor(...ink);
+      doc.text(ls, M, y);
+      y += 4.2 * ls.length + 2;
+    };
+    if (MT.nodes.length && S.plugs) {
+      const caps = MT.nodes.slice().sort((a, b) => a.name - b.name), withNo = caps.filter(n => (name => {
+        const m = S.engrave && C.capMark(name, (() => C.PLUG.r - C.PLUG.lead)());
+        return !!m && m.text.endsWith("_");
+      })(n.name)).length;
+      heading(sec++ + "  Cover caps");
+      para("One cap per access hole, numbered as on the plan. The pictures show the face of each cap – the artwork at its hole, seen from the front, top up." + (S.engrave ? withNo === caps.length ? " Its number is on the back; the line under the number is at the bottom." : withNo ? " Its number is on the back (the line under it is at the bottom); caps where the number does not fit have an arrow pointing up." : " On the back each cap has an arrow pointing up (the numbers do not fit)." : ""));
+      const d = 11, cw = 17.8, per = Math.floor(178 / cw);
+      y += 1;
+      caps.forEach((n, k) => {
+        if (k % per === 0) {
+          k && (y += d + 7);
+          need(d + 7);
+        }
+        const cx = M + (k % per + .5) * cw;
+        capPic(n.screw, C.NODE.accessR, cx, y + d / 2, d);
+        text(n.name, cx, y + d + 4, 9, "bold", ink, {
+          align: "center"
+        });
+      });
+      y += d + 10;
+    }
+    if (S.m4 && S.screwCaps && screwCapOn()) {
+      heading(`${sec++}  ${S.nodes && S.snap ? "Pin caps" : "Screw caps"}`);
+      para("One cap per corner hole, printed next to its tile, named after the tile and the corner (B2-1 …). The pictures show their faces where they sit, seen from the front, top up." + (S.engrave ? " The corner number is on the back; the line under it is at the bottom." : ""));
+      const tiles = L.tiles.filter(t => t.m4.length).sort((a, b) => a.name.localeCompare(b.name, "en", {
+        numeric: !0
+      }));
+      const cw = 44.5, bw = 30, d = 7.5;
+      y += 2;
+      tiles.forEach((t, k) => {
+        const s = Math.min(bw / t.w, 24 / t.h), w = t.w * s, h = t.h * s;
+        if (k % 4 == 0) {
+          k && (y += 37);
+          need(37);
+        }
+        const x0 = M + k % 4 * cw + (cw - w) / 2, y0 = y + 3 + (24 - h) / 2;
+        doc.setDrawColor(...line);
+        doc.setLineWidth(.3);
+        doc.rect(x0, y0, w, h, "S");
+        text(t.name, x0 + w / 2, y0 + h / 2, 10, "bold", ink, {
+          align: "center",
+          baseline: "middle"
+        });
+        t.m4.forEach((at, i) => {
+          const cx = x0 + (at[0] - t.x) * s, cy = y0 + (t.y + t.h - at[1]) * s;
+          capPic(at, C.SK.csR, cx, cy, d);
+          const dx = cx < x0 + w / 2 ? -1 : 1, dy = cy < y0 + h / 2 ? -1 : 1;
+          text(String(i + 1), cx + dx * (d / 2 + .6), cy + dy * (d / 2 + .4), 7.5, "bold", accent, {
+            align: dx < 0 ? "right" : "left",
+            baseline: "middle"
+          });
+        });
+      });
+      y += 39;
+    }
     need(80);
-    heading((MT.nodes.length ? 5 : 4) + "  Printing and assembly");
-    [ "Print every plate face down (the tiles are mirrored for that). 0.2 mm layers, outer brim and a prime tower work well.", 'Bambu Studio warns "invalid config, load geometry data only" when opening the file. Click OK: parts and plates are kept.', "Each tile has its name and an arrow engraved on the back. The arrow points up.", "Row A is the top row, column 1 the left column when you look at the front. Seen from the back, the columns run the other way.", "Push the tiles tightly together: slots on the seams are split in half and only become full slots when the edges touch.", ...MT.nodes.length ? [ ...S.snap ? [ "Assemble the whole wall on the floor (no measuring needed): lay the connectors flat side down where the plan shows them, pins up.", "Lay the tiles face up on top, so every corner hole sits on a pin, and press each corner down until the pin clicks in flush with the front. Start in one corner and keep the seams tight. To take a tile off again, squeeze the pin from the front with pliers." ] : [ "Assemble the whole wall on the floor (no measuring needed): push an M4 nut into every hex pocket of the connectors and lay the connectors flat side down where the plan shows them.", `Lay the tiles face up on top, so every M4 hole sits on a connector post, and screw them on from the front with M4 × ${MT.screwLen} countersunk screws. Start in one corner and keep the seams tight.` ], "Hold the finished wall against the wall, level it, and mark every wall-screw position through the round access holes (pencil or a thin drill bit).", "Take the wall down, drill Ø6 mm at the marks and insert the plugs.", "Hang the wall back and drive a 4 × 35 mm pan-head screw through every access hole into its plug. The screw head sits in the connector.", ...S.plugs ? [ "Press the cover caps (printed next to their tiles) into the access holes, flush with the front. Each cap shows the artwork at its hole: turn it until its lines match the artwork around the hole. The round holes on the plan are filled in the main colour of each cap. To take the wall down, lever the caps out with a thin blade." ] : [] ] : [ `Every corner hole has ${11 === S.gap ? "an" : "a"} ${S.gap} mm spacer tube printed onto the back of the tile, so each tile keeps its distance to the wall on its own.`, "Start with a tile in a bottom corner: hold it against the wall, level it and mark the wall through its corner holes. Drill Ø6 mm at the marks and insert wall plugs.", `Screw the tile on through its corner holes with countersunk wood screws 4 × ${woodLen()} mm (${MT.spacers} in total). Then butt the next tile tightly against it and do the same, row by row.` ], ...S.m4 && S.screwCaps && screwCapOn() ? [ "Finally press a screw cap into the recess over every countersunk screw head, flush with the front (printed next to its tile, named after the tile and corner). Turn it until its face lines up with the artwork; lever it out with a thin blade to get at the screw." ] : [] ].forEach((s, i) => {
+    heading(`${sec}  Printing and assembly`);
+    const capHint = ` The cover-caps section shows which cap goes into which hole${S.engrave ? "; the number or arrow on its back helps to find it and to turn it the right way up" : ""}.`;
+    [ "Print every plate face down (the tiles are mirrored for that). 0.2 mm layers, outer brim and a prime tower work well.", 'Bambu Studio warns "invalid config, load geometry data only" when opening the file. Click OK: parts and plates are kept.', "Each tile has its name and an arrow engraved on the back. The arrow points up.", "Row A is the top row, column 1 the left column when you look at the front. Seen from the back, the columns run the other way.", "Push the tiles tightly together: slots on the seams are split in half and only become full slots when the edges touch.", ...MT.nodes.length ? [ ...S.snap ? [ "Assemble the whole wall on the floor (no measuring needed): lay the connectors flat side down where the plan shows them" + (S.engrave ? " (number on the plan = number on the connector)." : "."), "Lay the tiles face up on top, so every corner hole sits on a connector post. Start in one corner and keep the seams tight.", `Push a snap pin through every corner hole, arms first, until it clicks in at the back of the connector and its head sits ${screwCapOn() ? "down in the round recess" : "flush with the front"}. The pin clamps tile and connector together. To take a tile off again, ${screwCapOn() ? "lever the cap out, then " : ""}lever the pin out by its slot with a small screwdriver.` ] : [ "Assemble the whole wall on the floor (no measuring needed): push an M4 nut into every hex pocket of the connectors and lay the connectors flat side down where the plan shows them" + (S.engrave ? " (number on the plan = number on the connector)." : "."), `Lay the tiles face up on top, so every M4 hole sits on a connector post, and screw them on from the front with M4 × ${MT.screwLen} countersunk screws. Start in one corner and keep the seams tight.` ], "Hold the finished wall against the wall, level it, and mark every wall-screw position through the round access holes (pencil or a thin drill bit).", "Take the wall down, drill Ø6 mm at the marks and insert the plugs.", "Hang the wall back and drive a 4 × 35 mm pan-head screw through every access hole into its plug. The screw head sits in the connector.", ...S.plugs ? [ "Press the cover caps (printed next to their tiles) into the access holes, flush with the front. Each cap shows the artwork at its hole: turn it until its lines match the artwork around the hole. The round holes on the plan are filled in the main colour of each cap. To take the wall down, lever the caps out with a thin blade." + capHint ] : [] ] : [ `Every corner hole has ${11 === S.gap ? "an" : "a"} ${S.gap} mm spacer tube printed onto the back of the tile, so each tile keeps its distance to the wall on its own.`, "Start with a tile in a bottom corner: hold it against the wall, level it and mark the wall through its corner holes. Drill Ø6 mm at the marks and insert wall plugs.", `Screw the tile on through its corner holes with countersunk wood screws 4 × ${woodLen()} mm (${MT.spacers} in total). Then butt the next tile tightly against it and do the same, row by row.` ], ...S.m4 && S.screwCaps && screwCapOn() ? [ `Finally press a ${S.nodes && S.snap ? "pin cap into the seat over every snap pin" : "screw cap into the recess over every countersunk screw head"}, flush with the front (printed next to its tile, named after the tile and corner). Turn it until its face lines up with the artwork; lever it out with a thin blade to get at the ${S.nodes && S.snap ? "pin" : "screw"}.` ] : [] ].forEach((s, i) => {
       const lines = doc.splitTextToSize(s, 170);
       need(4.6 * lines.length + 2);
       text(String(i + 1) + ".", M, y, 10, "bold", accent);
@@ -6018,6 +6575,19 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     return new Uint8Array(doc.output("arraybuffer"));
   }
   const SYNC = [];
+  function bindRange(id, out, key, fmt, level) {
+    const el = $(id);
+    el.addEventListener("input", () => {
+      S[key] = parseFloat(el.value);
+      $(out).textContent = fmt(S[key]);
+      schedule(level);
+    });
+    SYNC.push(() => {
+      el.value = S[key];
+      $(out).textContent = fmt(S[key]);
+    });
+    $(out).textContent = fmt(S[key]);
+  }
   const clampMM = v => Math.max(80, Math.min(4e3, Math.round(v || 0)));
   function setSize(w, h) {
     S.W = clampMM(w);
@@ -6177,19 +6747,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     S.saver = $("inSaver").checked;
     drawStats();
   });
-  !function bindRange(id, out, key, fmt, level) {
-    const el = $(id);
-    el.addEventListener("input", () => {
-      S[key] = parseFloat(el.value);
-      $(out).textContent = fmt(S[key]);
-      schedule(level);
-    });
-    SYNC.push(() => {
-      el.value = S[key];
-      $(out).textContent = fmt(S[key]);
-    });
-    $(out).textContent = fmt(S[key]);
-  }("inK", "outK", "k", v => String(v), "source");
+  bindRange("inK", "outK", "k", v => String(v), "source");
   $("inNodes").addEventListener("change", () => {
     S.nodes = $("inNodes").checked;
     gapLabels();
@@ -6480,7 +7038,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     $("tgEdit").checked = "cutouts" === tool;
     S.tool = "cutouts" === tool ? "move" : tool;
     TOOLS.concat([ [ "btnPick", "pick" ], [ "btnPickBg", "pickBg" ] ]).forEach(([id, k]) => $(id).setAttribute("aria-pressed", k === tool));
-    $("dragHint").textContent = "pickBg" === tool ? "Click the colour that should fill the wall around the image" : "pick" === tool ? "Click a colour in the artwork that must stay in the palette" : "draw" === tool ? "Drag around the part you want to cut away" : "cutouts" === tool ? "Drag a cut-out to move it, a corner to resize it" : "Drag to move the artwork · scroll to zoom";
+    $("dragHint").textContent = "pickBg" === tool ? "Click the colour that should fill the wall around the image" : "pick" === tool ? "Original colours shown – click a colour that must stay" : "draw" === tool ? "Drag around the part you want to cut away" : "cutouts" === tool ? "Drag a cut-out to move it, a corner to resize it" : "Drag to move the artwork · scroll to zoom";
     cv.style.cursor = "move" === S.tool ? "" : "crosshair";
     drawPreview();
     renderFreeCuts();
@@ -6819,16 +7377,17 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       $(b).setAttribute("aria-pressed", src === k);
       $(p).hidden = src !== k;
     });
-    $("inK").max = "shape" === src ? 4 : 16;
+    const few = "pattern" === src || "shape" === src;
+    $("inK").max = few ? 4 : 16;
     "scene" === src && (S.k = sceneById(S.scene).colors.length);
-    "shape" === src && (S.k = Math.max(2, Math.min(4, S.k)));
+    few && (S.k = Math.max(2, Math.min(4, S.k)));
     $("inK").value = S.k;
     $("outK").textContent = S.k;
     $("pinBox").hidden = "image" !== src;
     syncPosInputs();
     ("image" !== src || S.img) && schedule("source");
   }
-  const SOURCES = [ [ "scene", "srcScene", "paneScene" ], [ "shape", "srcShape", "paneShape" ], [ "image", "srcImage", "paneImage" ] ];
+  const SOURCES = [ [ "scene", "srcScene", "paneScene" ], [ "pattern", "srcPattern", "panePattern" ], [ "shape", "srcShape", "paneShape" ], [ "image", "srcImage", "paneImage" ] ];
   $("srcScene").addEventListener("click", () => {
     "scene" !== S.src && resetColours();
     setSource("scene");
@@ -6836,6 +7395,10 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
   $("srcShape").addEventListener("click", () => {
     "shape" !== S.src && resetColours();
     setSource("shape");
+  });
+  $("srcPattern").addEventListener("click", () => {
+    "pattern" !== S.src && resetColours();
+    setSource("pattern");
   });
   $("srcImage").addEventListener("click", () => {
     "image" !== S.src && resetColours();
@@ -6898,6 +7461,43 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
       setSource("scene");
     });
   }
+  const PATTERN_ORDER = [ "isov", "isocube", "isostairs", "topo", "waves", "truchet" ];
+  const LOCKED_PATTERNS = [ "Skyline rows", "Slanted rows", "Pennants", "Zigzag steps", "Tower rows", "Diamond lattice", "Stepped blocks", "Flow lines", "Ridge lines", "Rings", "Braid", "Spiral", "Chevrons", "Hatching", "Maze", "Hilbert curve", "Sunburst", "Scales", "Plaid", "Circuit board" ];
+  function buildPatternGrid() {
+    thumbGrid($("patternGrid"), PATTERN_ORDER.map(patternById), () => S.pattern, (pt, ctx) => {
+      const u = Math.max(180 / S.W, 120 / S.H);
+      drawPattern(pt, ctx, 180, 120, mulberry(7919 * S.seed + 29), pt.iso ? pt.colors.slice(0, 3) : pt.colors, Object.assign({}, S.pat, {
+        u,
+        lw: Math.max(S.pat.lw, 1.2 / u)
+      }, pt.iso ? {
+        j: 0
+      } : {}));
+    }, pt => {
+      S.pattern = pt.id;
+      if (pt.iso) {
+        S.k = 3;
+        S.pat.j = 0;
+        $("inJit").value = 0;
+        $("outJit").textContent = "0 %";
+      }
+      setSource("pattern");
+    });
+    const el = $("patternGrid");
+    for (const name of LOCKED_PATTERNS) {
+      const b = document.createElement("button"), t = document.createElement("div"), sp = document.createElement("span");
+      b.className = "scene locked";
+      b.type = "button";
+      b.tabIndex = -1;
+      b.setAttribute("aria-disabled", "true");
+      b.setAttribute("data-tip", "Available in future");
+      t.className = "lockthumb";
+      t.innerHTML = '<svg class="lockic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+      sp.textContent = name;
+      b.append(t, sp);
+      el.appendChild(b);
+    }
+    applyCollapse(el);
+  }
   function buildShapeGrid() {
     thumbGrid($("shapeGrid"), SHAPES, () => S.shape, (sh, ctx) => {
       const u = Math.max(180 / S.W, 120 / S.H);
@@ -6947,10 +7547,60 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
     schedule("source");
     buildShapeGrid();
   }));
+  $("btnRerollP").addEventListener("click", () => {
+    S.seed++;
+    buildPatternGrid();
+    schedule("source");
+  });
+  const patRange = (id, out, key, fmt, scale = 1) => {
+    const el = $(id);
+    el.addEventListener("input", () => {
+      S.pat[key] = +el.value / scale;
+      $(out).textContent = fmt(+el.value);
+      schedule("source");
+      clearTimeout(patRange.t);
+      patRange.t = setTimeout(buildPatternGrid, 500);
+    });
+    SYNC.push(() => {
+      el.value = S.pat[key] * scale;
+      $(out).textContent = fmt(Math.round(S.pat[key] * scale * 100) / 100);
+    });
+    $(out).textContent = fmt(+el.value);
+  };
+  patRange("inLw", "outLw", "lw", v => num(v) + " mm");
+  patRange("inSp", "outSp", "sp", v => v + " mm");
+  patRange("inJit", "outJit", "j", v => v + " %", 100);
+  patRange("inDl", "outDl", "dl", v => num(v) + " mm");
+  $("inDash").addEventListener("change", () => {
+    S.pat.dash = $("inDash").checked;
+    $("dashBox").hidden = !S.pat.dash;
+    schedule("source");
+    buildPatternGrid();
+  });
+  SYNC.push(() => {
+    $("inDash").checked = S.pat.dash;
+    $("dashBox").hidden = !S.pat.dash;
+  });
   $("inImgBg").addEventListener("input", () => {
     S.imgBg = $("inImgBg").value;
     schedule("source");
   });
+  const filtBtns = [ ...document.querySelectorAll("#imgFilt button") ];
+  filtBtns.forEach(b => b.addEventListener("click", () => {
+    S.filt = b.dataset.f;
+    filtBtns.forEach(x => x.setAttribute("aria-pressed", x === b));
+    schedule("source");
+  }));
+  SYNC.push(() => filtBtns.forEach(x => x.setAttribute("aria-pressed", x.dataset.f === S.filt)));
+  const flipBtns = [ ...document.querySelectorAll("#imgFlip button") ];
+  flipBtns.forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.flip;
+    S[k] = !S[k];
+    b.setAttribute("aria-pressed", S[k]);
+    schedule("source");
+  }));
+  SYNC.push(() => flipBtns.forEach(x => x.setAttribute("aria-pressed", !!S[x.dataset.flip])));
+  bindRange("inTemp", "outTemp", "temp", v => v > 0 ? `${v} warm` : v < 0 ? -v + " cold" : "0", "source");
   SYNC.push(() => {
     $("inImgBg").value = S.imgBg;
   });
@@ -7021,79 +7671,270 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
   new ResizeObserver(() => {
     !$("view2d").hidden && S.lab && drawPreview();
   }).observe($("view2d"));
-  const tip = $("tip");
-  function showTip(el) {
-    const txt = el.getAttribute("data-tip");
-    if (!txt) return;
-    tip.textContent = txt;
+  const TIPIMG = (() => {
+    const C_ink = "#3a3a3a";
+    const FONT = 'font-family="Arial Black, Arial, system-ui, sans-serif" font-weight="900"';
+    let uid = 0;
+    const g = (x, y, s) => `<g transform="translate(${x} ${y})">${s}</g>`;
+    const cap = (x, y, s) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="10.5" fill="#4a4a4a" font-family="system-ui, sans-serif">${s}</text>`;
+    const row = (i, a, b, ca, cb, vs) => {
+      const y = 8 + 112 * i;
+      return g(8, y, a) + ((x, y, vs) => vs ? `<text x="154" y="${y + 4}" text-anchor="middle" font-size="10" fill="#777" font-family="system-ui, sans-serif">vs</text>` : `<path d="M147 ${y}h13m-5 -5l5 5l-5 5" fill="none" stroke="#7a756d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`)(0, y + 42, vs) + g(170, y, b) + cap(74, y + 84 + 13, ca) + cap(236, y + 84 + 13, cb);
+    };
+    const svg = rows => `<svg viewBox="0 0 310 ${8 + 112 * rows.length}" xmlns="http://www.w3.org/2000/svg" role="img"><rect width="310" height="${8 + 112 * rows.length}" rx="8" fill="#e4dfd6"/>${rows.join("")}</svg>`;
+    const RECT = "M0 0H132V84H0Z";
+    const HILL = `M0 84L${[ [ 0, 50 ], [ 16, 43 ], [ 32, 40 ], [ 48, 44 ], [ 62, 51 ], [ 80, 57 ], [ 98, 58 ], [ 116, 61 ], [ 132, 55 ] ].map(p => p.join(" ")).join("L")}L132 84Z`;
+    const scene = () => `<path d="${RECT}" fill="#f99963"/><circle cx="96" cy="25" r="12" fill="#fff1d6"/><path d="${HILL}" fill="#1f3f66"/>`;
+    const tile = (outline, body) => {
+      const k = (() => "ti" + ++uid)();
+      return (d => `<path d="${d}" transform="translate(2 3)" fill="rgba(0,0,0,.20)" fill-rule="evenodd"/>`)(outline) + `<clipPath id="${k}"><path d="${outline}" clip-rule="evenodd"/></clipPath><g clip-path="url(#${k})">${body}</g>`;
+    };
+    const section = (front, back, infill) => {
+      let s = `<rect x="6" y="16" width="120" height="52" fill="#fff" stroke="${C_ink}" stroke-width="1"/>`;
+      [ "#1f3f66", "#ff6a13", "#f99963", "#fff1d6" ].forEach((c, i) => {
+        s += `<rect x="${6 + 30 * i}" y="16" width="30" height="${front}" fill="${c}"/>`;
+      });
+      for (let i = 0; i < back; i++) s += `<rect x="6" y="${66 - 3.2 * i}" width="120" height="2.4" fill="#9a948a"/>`;
+      s += `<clipPath id="sc${uid}"><rect x="6" y="${16 + front}" width="120" height="${50 - front - 3.2 * back}"/></clipPath><g clip-path="url(#sc${uid++})" stroke="#9a948a" stroke-width="1">`;
+      for (let x = -60; x < 140; x += infill) s += `<path d="M${x} 70L${x + 56} 14M${x + 56} 70L${x} 14"/>`;
+      return s + '</g><text x="66" y="10" text-anchor="middle" font-size="9" fill="#555" font-family="system-ui, sans-serif">front ↑</text>';
+    };
+    const wallBand = `<rect x="0" y="70" width="132" height="14" fill="#cfc8bc"/><path d="M0 70H132" stroke="${C_ink}"/>`;
+    return {
+      draw: () => {
+        const cut = "M72 -2L134 -2L134 40L104 47L78 30Z";
+        return svg([ row(0, tile(RECT, scene()) + `<path d="${cut}" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/>`, tile(RECT + cut, scene()), "Drag around a part …", "… it is cut away") ]);
+      },
+      saver: () => svg([ row(0, section(8, 5, 9), section(8, 3, 26), "Off", "On: less filament") ]),
+      fast: () => {
+        const base = `${wallBand}<rect x="40" y="42" width="52" height="28" fill="#5b6b7d" stroke="${C_ink}"/><rect x="2" y="22" width="63" height="20" fill="#ff6a13" stroke="${C_ink}"/><rect x="67" y="22" width="63" height="20" fill="#f99963" stroke="${C_ink}"/>`;
+        const screw = x => `<path d="M${x - 8} 22L${x + 8} 22L${x + 3} 29L${x - 3} 29Z" fill="#9a9a9a" stroke="${C_ink}" stroke-width=".8"/><rect x="${x - 3}" y="29" width="6" height="34" fill="#b0b0b0" stroke="${C_ink}" stroke-width=".8"/><rect x="${x - 7}" y="56" width="14" height="7" fill="#444"/>`;
+        const pin = x => `<rect x="${x - 3.5}" y="30" width="7" height="37" fill="#efe9dd" stroke="${C_ink}" stroke-width=".8"/><path d="M${x} 44V67" stroke="${C_ink}" stroke-width="1.2"/><rect x="${x - 5.5}" y="26" width="11" height="4" fill="#efe9dd" stroke="${C_ink}" stroke-width=".8"/><path d="M${x - 6} 69l2.5 -3M${x + 6} 69l-2.5 -3" stroke="${C_ink}" stroke-width="1.4"/><rect x="${x - 6}" y="22" width="12" height="4" fill="#d9d2c3" stroke="${C_ink}" stroke-width=".6"/>`;
+        return svg([ row(0, base + screw(53) + screw(79), base + pin(53) + pin(79), "M4 screws from the front", "Snap pins, under caps", !0) ]);
+      },
+      nodes: () => {
+        const tiles = `<rect x="2" y="24" width="63" height="18" fill="#ff6a13" stroke="${C_ink}"/><rect x="67" y="24" width="63" height="18" fill="#f99963" stroke="${C_ink}"/>`;
+        const on = wallBand + tiles + `<rect x="40" y="42" width="52" height="28" fill="#5b6b7d" stroke="${C_ink}"/>` + (() => `<rect x="64" y="44" width="4" height="36" fill="#b0b0b0" stroke="${C_ink}" stroke-width=".6"/><circle cx="66" cy="33" r="4" fill="#e4dfd6" stroke="${C_ink}" stroke-width=".8"/>`)();
+        const tube = x => `<rect x="${x - 6}" y="42" width="12" height="28" fill="#ece6da" stroke="${C_ink}"/><rect x="${x - 2}" y="26" width="4" height="54" fill="#b0b0b0" stroke="${C_ink}" stroke-width=".6"/>`;
+        return svg([ row(0, on, wallBand + tiles + tube(12) + tube(55) + tube(77) + tube(120), "On: tiles on connectors", "Off: every tile on spacers", !0) ]);
+      },
+      marks: () => {
+        const conn = `<rect x="14" y="8" width="104" height="68" rx="16" fill="#5b6b7d" stroke="${C_ink}"/>` + [ [ 34, 24 ], [ 98, 24 ], [ 98, 60 ], [ 34, 60 ] ].map(p => ((x, y) => `<path d="M${x - 7} ${y}l3.5 -6h7l3.5 6l-3.5 6h-7z" fill="#2f3a46"/>`)(...p)).join("") + `<circle cx="66" cy="42" r="4.5" fill="#2f3a46"/><text x="66" y="30" text-anchor="middle" font-size="15" ${FONT} fill="#2f3a46">12 ↑</text>`;
+        const capB = `<circle cx="66" cy="42" r="36" fill="#f6efe2" stroke="${C_ink}"/><circle cx="66" cy="42" r="30" fill="none" stroke="#d2c7b4" stroke-width="1.5"/><text x="66" y="54" text-anchor="middle" font-size="34" ${FONT} fill="#8a8172">7</text><rect x="55" y="59" width="22" height="4" fill="#8a8172"/>`;
+        return svg([ g(8, 8, conn) + g(170, 8, capB) + cap(74, 105, "Connector, wall side") + cap(236, 105, "Cap, back: line = bottom") ]);
+      }
+    };
+  })();
+  const tip = $("tip"), TIP_T = [ 400, 1500, 3e3 ];
+  const tEscH = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function tipParts(el) {
+    const txt = el.getAttribute("data-tip") || "", key = el.getAttribute("data-tipkey") || "", im = el.getAttribute("data-tipimg");
+    const shows = el.matches("select, textarea, input:not([type=color]):not([type=checkbox])") || (el.innerText || "").replace(/[^\p{L}]/gu, "").length >= 3;
+    let name = el.getAttribute("data-tipname") || el.getAttribute("aria-label") || "";
+    !name && key && (name = (el.innerText || "").replace(/[^\p{L}\p{N} ]/gu, "").trim());
+    !name && !shows && txt.length <= 30 && (name = txt);
+    shows && !key && (name = "");
+    return {
+      name,
+      key,
+      txt: txt === name ? "" : txt,
+      img: im && TIPIMG[im] ? im : ""
+    };
+  }
+  function showTip(el, stage) {
+    if (!el.isConnected) {
+      tip.hidden = !0;
+      return !1;
+    }
+    const p = tipParts(el);
+    let h = "";
+    p.name && (h += `<b class="tn">${tEscH(p.name)}${p.key ? `<kbd>${tEscH(p.key)}</kbd>` : ""}</b>`);
+    stage >= 2 && p.txt && (h += `<span class="tx">${tEscH(p.txt)}</span>`);
+    const pic = stage >= 3 && p.img;
+    pic && (h += `<span class="ti">${TIPIMG[p.img]()}</span>`);
+    if (!h) return !1;
+    tip.innerHTML = h;
+    tip.classList.toggle("wide", !!pic);
     tip.hidden = !1;
     const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
     let x = Math.min(window.innerWidth - tw - 8, Math.max(8, r.left));
     let y = r.bottom + 6;
-    y + th > window.innerHeight - 8 && (y = r.top - th - 6);
+    y + th > window.innerHeight - 8 && (y = Math.max(8, r.top - th - 6));
     tip.style.left = x + "px";
     tip.style.top = y + "px";
+    return !0;
   }
-  let tipTimer = 0, tipEl = null;
+  let tipTimer = [], tipEl = null, tipSeen = 0, touchPtr = !1;
+  const tipClear = () => {
+    tipTimer.forEach(clearTimeout);
+    tipTimer = [];
+  };
+  function tipStages(el, from, warm) {
+    const p = tipParts(el), first = Math.max(from, p.name ? 1 : 2);
+    TIP_T.forEach((t, i) => {
+      const st = i + 1;
+      if (st < first || 2 === st && !p.txt && st !== first || 3 === st && !p.img) return;
+      const at = st === first && 1 === from ? TIP_T[0] : t;
+      tipTimer.push(setTimeout(() => {
+        tipEl === el && showTip(el, st) && (tipSeen = Date.now());
+      }, st === first && warm ? 0 : at - (from > 1 ? TIP_T[from - 2] : 0)));
+    });
+  }
+  document.addEventListener("pointerover", e => {
+    touchPtr = "touch" === e.pointerType;
+  });
   document.addEventListener("mouseover", e => {
+    if (touchPtr) return;
     const el = e.target.closest("[data-tip]");
-    if (el !== tipEl) {
-      tipEl = el;
-      clearTimeout(tipTimer);
-      tip.hidden = !0;
-      el && (tipTimer = setTimeout(() => showTip(el), 350));
-    }
+    if (el === tipEl) return;
+    const warm = !tip.hidden || Date.now() - tipSeen < 500;
+    tipEl = el;
+    tipClear();
+    tip.hidden = !0;
+    el && tipStages(el, 1, warm);
   });
   document.addEventListener("focusin", e => {
     const el = e.target.closest("[data-tip]");
-    if (el) {
+    if (el && !touchPtr) {
       tipEl = el;
-      showTip(el);
+      tipClear();
+      showTip(el, 2) && el.matches(":focus-visible") && tipStages(el, 3, !1);
     }
   });
   document.addEventListener("focusout", () => {
     tip.hidden = !0;
     tipEl = null;
+    tipClear();
   });
-  document.addEventListener("pointerdown", () => {
-    clearTimeout(tipTimer);
+  let lp = null;
+  document.addEventListener("pointerdown", e => {
+    tipClear();
     tip.hidden = !0;
+    touchPtr = "touch" === e.pointerType;
+    lp && clearTimeout(lp.t);
+    const el = touchPtr && e.target.closest("[data-tip]");
+    lp = null;
+    el && (lp = {
+      el,
+      x: e.clientX,
+      y: e.clientY,
+      shown: !1,
+      t: setTimeout(() => {
+        tipEl = el;
+        lp.shown = showTip(el, 3);
+      }, 550)
+    });
   });
-  const KEEP = [ "W", "H", "cutouts", "printer", "bedW", "bedD", "modW", "modH", "freeCuts", "src", "scene", "shape", "shp", "seed", "scale", "offX", "offY", "rot", "k", "nodes", "gap", "line", "pal", "merges", "body", "imgName", "imgBg", "pins", "round", "snap", "screwCaps", "saver" ];
+  document.addEventListener("pointermove", e => {
+    if (lp && !lp.shown && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) {
+      clearTimeout(lp.t);
+      lp = null;
+    }
+  });
+  document.addEventListener("pointerup", () => {
+    if (lp && !lp.shown) {
+      clearTimeout(lp.t);
+      lp = null;
+    }
+  });
+  document.addEventListener("click", e => {
+    if (lp && lp.shown) {
+      e.preventDefault();
+      e.stopPropagation();
+      lp = null;
+    }
+  }, !0);
+  document.addEventListener("contextmenu", e => {
+    lp && lp.shown && e.preventDefault();
+  });
+  const KEEP = [ "W", "H", "cutouts", "printer", "bedW", "bedD", "modW", "modH", "freeCuts", "src", "scene", "pattern", "pat", "shape", "shp", "seed", "scale", "offX", "offY", "rot", "k", "nodes", "gap", "line", "pal", "merges", "body", "imgName", "imgBg", "filt", "temp", "flipX", "flipY", "pins", "round", "snap", "screwCaps", "saver" ];
   const snapshot = () => JSON.stringify(Object.fromEntries(KEEP.map(k => [ k, S[k] ])));
-  const FORMAT = 1, APP_VERSION = "V2.6";
+  const FORMAT = 1, APP_VERSION = "V3.0";
   $("appVer").textContent = APP_VERSION;
-  const RELEASE_NOTES = [
- {"v": "v2.6.0", "date": "18 Dec 2026", "new": ["“What’s new” button next to the version number: shows what changed in each version."]},
- {"v": "v2.5.0", "date": "25 Nov 2026", "improved": ["A clicked ratio format (1:1, 4:3, 3:2, 16:9) now keeps width and height in that ratio: type 100 as the width with 1:1 and the height follows. The chip shows “fixed”; click it again to set both sides freely"]},
- {"v": "v2.4.0", "date": "25 Nov 2026", "improved": ["Click the logo to open a new, empty MakeIt Wall in a new tab – your current project stays in its own tab", "The version number is shown next to the title", "Tiles as even as possible for custom sizes: seams now sit on the 20 mm slot grid instead of 40 mm (e.g. 750 mm high: 200/180/180/190 instead of 200/200/160/190); the slots keep running across the seams"]},
- {"v": "v2.3.0", "date": "25 Nov 2026", "improved": ["All MakerWorld links (step 2 Artwork and the thank-you note after the export) now open the MakeIt Wall page on MakerWorld: https://makerworld.com/de/models/3682043-skadis-wall-art-generator-makeit-wall"]},
- {"v": "v2.2.0", "date": "25 Nov 2026", "fixed": ["Screw holes never overlap: two holes of one tile closer than 13 mm become one hole (e.g. a narrow strip next to a cut-out)", "Narrow strips next to cut-outs keep their full size: their corners are rounded one by one instead of the strip being cut away, and the strip gets its own hole and connector"]},
- {"v": "v2.1.0", "date": "24 Nov 2026", "new": ["Your own image as artwork: PNG, JPG, SVG or WebP, chosen, dropped onto the page or pasted. The wall takes the image's format.", "Colour around the image (when you shrink, move or turn it), with a pipette to take it from the image", "\"Colours that must stay\": pick colours in the image, or choose them from candidates, and they keep their place in the palette", "The image is part of undo / redo and the autosave in your browser"]},
- {"v": "v2.0.0", "date": "24 Nov 2026", "new": ["Millimetres or inches for every length on the page and in the guide PDF (button in the top bar; the first time it follows your browser's region)", "Size formats: 1:1, 4:3, 3:2, 16:9, poster sizes and the IKEA SKÅDIS board sizes, with a landscape / portrait switch", "Cover caps for the screw heads, showing the artwork at their spot (the screws become one size shorter)", "\"Save material\": leaner print settings for the tiles – fewer back layers and 10 % infill", "Snap pins and the rounded front edge on the slots are now the defaults", "Larger, easier-to-read text on laptop screens", "The colour & fit test is upright (120 × 160 mm) for an upright wall"]},
- {"v": "v1.4.0", "date": "14 Nov 2026", "improved": ["Faster 3MF export (the files are a few percent larger)"], "fixed": ["Fixed: some 3D shapes (for example Ripple) could export colour parts with open edges"]},
- {"v": "v1.3.0", "date": "7 Nov 2026", "improved": ["The link to more examples (step 2 Artwork) now opens the MakeIt Wall collection on MakerWorld"]},
- {"v": "v1.2.0", "date": "7 Nov 2026", "new": ["Link to more MakeIt Wall examples on MakerWorld (step 2 Artwork)", "Short thank-you note after the 3MF export with links to MakerWorld"]},
- {"v": "v1.0.0", "date": "7 Nov 2026", "summary": "First public release.", "new": ["Multi-colour SKÅDIS-compatible pegboard walls from 80 mm to 4 m, split into tiles for Bambu Lab A1 mini, A1, P1S / P1P, X1, H2D or a custom bed", "15 drawn examples and 15 3D wireframe shapes", "Up to 16 colours, matched to Bambu Lab PLA Basic and PLA Matte", "Cut-outs and drawn free cuts", "Optional rounded front edge on the slots", "Wall connectors with M4 screws or snap pins, colour-matched cover caps, wall gap 11–25 mm, or tiles screwed on one by one with printed spacers", "3MF export for Bambu Studio (one plate per tile, filaments and prime tower set), connectors 3MF, assembly guide PDF", "Colour & fit test tile", "Filament shopping list, print plan, export checks", "Undo / redo and autosave in the browser"]}
-  ];
+  const RELEASE_NOTES = [ {
+    v: "v3.0.0",
+    date: "20 Dec 2026",
+    new: [ "Patterns as artwork: V blocks, Cubes, Block stairs, Contour lines, Waves and Truchet – with line width, spacing, randomness, dashed lines and “New variation”", "Image tools: mirror left ↔ right / upside down, filters (B&W, Sepia, Pop art) and cold ↔ warm" ],
+    improved: [ "Snap pins redesigned: separate pins printed lying down, pushed in from the front like a rivet, with a countersunk head and a slot to lever them out – much stronger than the old pins. The colour & fit test now also prints a connector post and a pin, so you can check the fit first", "Connectors and caps are numbered (engraved), and the assembly guide shows where each number goes", "Tooltips in three steps: name, explanation, then a before/after picture", "While you pick a colour with the pipette, the preview shows your original image in all its colours" ]
+  }, {
+    v: "v2.6.0",
+    date: "18 Dec 2026",
+    new: [ "“What’s new” button next to the version number: shows what changed in each version." ]
+  }, {
+    v: "v2.5.0",
+    date: "25 Nov 2026",
+    improved: [ "A clicked ratio format (1:1, 4:3, 3:2, 16:9) now keeps width and height in that ratio: type 100 as the width with 1:1 and the height follows. The chip shows “fixed”; click it again to set both sides freely" ]
+  }, {
+    v: "v2.4.0",
+    date: "25 Nov 2026",
+    improved: [ "Click the logo to open a new, empty MakeIt Wall in a new tab – your current project stays in its own tab", "The version number is shown next to the title", "Tiles as even as possible for custom sizes: seams now sit on the 20 mm slot grid instead of 40 mm (e.g. 750 mm high: 200/180/180/190 instead of 200/200/160/190); the slots keep running across the seams" ]
+  }, {
+    v: "v2.3.0",
+    date: "25 Nov 2026",
+    improved: [ "All MakerWorld links (step 2 Artwork and the thank-you note after the export) now open the MakeIt Wall page on MakerWorld: https://makerworld.com/de/models/3682043-skadis-wall-art-generator-makeit-wall" ]
+  }, {
+    v: "v2.2.0",
+    date: "25 Nov 2026",
+    fixed: [ "Screw holes never overlap: two holes of one tile closer than 13 mm become one hole (e.g. a narrow strip next to a cut-out)", "Narrow strips next to cut-outs keep their full size: their corners are rounded one by one instead of the strip being cut away, and the strip gets its own hole and connector" ]
+  }, {
+    v: "v2.1.0",
+    date: "24 Nov 2026",
+    new: [ "Your own image as artwork: PNG, JPG, SVG or WebP, chosen, dropped onto the page or pasted. The wall takes the image's format.", "Colour around the image (when you shrink, move or turn it), with a pipette to take it from the image", '"Colours that must stay": pick colours in the image, or choose them from candidates, and they keep their place in the palette', "The image is part of undo / redo and the autosave in your browser" ]
+  }, {
+    v: "v2.0.0",
+    date: "24 Nov 2026",
+    new: [ "Millimetres or inches for every length on the page and in the guide PDF (button in the top bar; the first time it follows your browser's region)", "Size formats: 1:1, 4:3, 3:2, 16:9, poster sizes and the IKEA SKÅDIS board sizes, with a landscape / portrait switch", "Cover caps for the screw heads, showing the artwork at their spot (the screws become one size shorter)", '"Save material": leaner print settings for the tiles – fewer back layers and 10 % infill', "Snap pins and the rounded front edge on the slots are now the defaults", "Larger, easier-to-read text on laptop screens", "The colour & fit test is upright (120 × 160 mm) for an upright wall" ]
+  }, {
+    v: "v1.4.0",
+    date: "14 Nov 2026",
+    improved: [ "Faster 3MF export (the files are a few percent larger)" ],
+    fixed: [ "Fixed: some 3D shapes (for example Ripple) could export colour parts with open edges" ]
+  }, {
+    v: "v1.3.0",
+    date: "7 Nov 2026",
+    improved: [ "The link to more examples (step 2 Artwork) now opens the MakeIt Wall collection on MakerWorld" ]
+  }, {
+    v: "v1.2.0",
+    date: "7 Nov 2026",
+    new: [ "Link to more MakeIt Wall examples on MakerWorld (step 2 Artwork)", "Short thank-you note after the 3MF export with links to MakerWorld" ]
+  }, {
+    v: "v1.0.0",
+    date: "7 Nov 2026",
+    summary: "First public release.",
+    new: [ "Multi-colour SKÅDIS-compatible pegboard walls from 80 mm to 4 m, split into tiles for Bambu Lab A1 mini, A1, P1S / P1P, X1, H2D or a custom bed", "15 drawn examples and 15 3D wireframe shapes", "Up to 16 colours, matched to Bambu Lab PLA Basic and PLA Matte", "Cut-outs and drawn free cuts", "Optional rounded front edge on the slots", "Wall connectors with M4 screws or snap pins, colour-matched cover caps, wall gap 11–25 mm, or tiles screwed on one by one with printed spacers", "3MF export for Bambu Studio (one plate per tile, filaments and prime tower set), connectors 3MF, assembly guide PDF", "Colour & fit test tile", "Filament shopping list, print plan, export checks", "Undo / redo and autosave in the browser" ]
+  } ];
   {
     const dlg = $("whatsNewDlg"), body = $("whatsNewBody");
-    const el = (tag, text, cls) => { const e = document.createElement(tag); if (null != text) e.textContent = text; if (cls) e.className = cls; return e; };
+    const el = (tag, text, cls) => {
+      const e = document.createElement(tag);
+      null != text && (e.textContent = text);
+      cls && (e.className = cls);
+      return e;
+    };
     body.textContent = "";
     for (const n of RELEASE_NOTES) {
-      const h = el("h3", n.v + " \u00b7 "); h.appendChild(el("span", n.date, "wn-date")); body.appendChild(h);
-      if (n.summary) body.appendChild(el("p", n.summary));
+      const h = el("h3", n.v + " · ");
+      h.appendChild(el("span", n.date, "wn-date"));
+      body.appendChild(h);
+      n.summary && body.appendChild(el("p", n.summary));
       for (const [k, label] of [ [ "new", "New" ], [ "improved", "Improved" ], [ "fixed", "Fixed" ] ]) {
         const items = n[k] || [];
         if (!items.length) continue;
         body.appendChild(el("h4", label));
-        const ul = el("ul"); for (const i of items) ul.appendChild(el("li", "string" == typeof i ? i : i.t)); body.appendChild(ul);
+        const ul = el("ul");
+        for (const i of items) ul.appendChild(el("li", "string" == typeof i ? i : i.t));
+        body.appendChild(ul);
       }
     }
-    $("whatsNewTitle").textContent = "What\u2019s new \u2014 " + APP_VERSION;
-    $("btnWhatsNew").addEventListener("click", () => { dlg.showModal(); body.scrollTop = 0; });
+    $("whatsNewTitle").textContent = "What’s new — " + APP_VERSION;
+    $("btnWhatsNew").addEventListener("click", () => {
+      dlg.showModal();
+      body.scrollTop = 0;
+    });
     $("whatsNewClose").addEventListener("click", () => dlg.close());
-    dlg.addEventListener("click", e => { e.target === dlg && dlg.close(); });
+    dlg.addEventListener("click", e => {
+      e.target === dlg && dlg.close();
+    });
   }
   const isObj = v => v && "object" == typeof v && !Array.isArray(v);
   function applyState(st, img) {
@@ -7121,12 +7962,13 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         $(b).setAttribute("aria-pressed", S.src === k);
         $(p).hidden = S.src !== k;
       });
-      $("inK").max = "shape" === S.src ? 4 : 16;
+      $("inK").max = "shape" === S.src || "pattern" === S.src ? 4 : 16;
       $("imgName").textContent = S.img ? `${S.imgName} · ${S.img.naturalWidth} × ${S.img.naturalHeight} px` : "";
       SYNC.forEach(f => f());
       renderCutouts();
       renderFreeCuts();
       buildSceneGrid();
+      buildPatternGrid();
       buildShapeGrid();
       syncPosInputs();
     }();
@@ -7371,6 +8213,7 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
   fillModuleSelects();
   renderCutouts();
   buildSceneGrid();
+  buildPatternGrid();
   buildShapeGrid();
   syncPosInputs();
   document.addEventListener("dblclick", e => {
@@ -7579,14 +8422,19 @@ dialog.thanks .foot { display: flex; justify-content: flex-end; }
         ok(out[k]) || (out[k] = defaults[k]);
       };
       known("scene", v => SCENES.some(x => x.id === v));
+      known("pattern", v => PATTERNS.some(x => x.id === v));
       known("shape", v => SHAPES.some(x => x.id === v));
+      known("filt", v => [ "none", "bw", "sepia", "pop" ].includes(v));
+      out.temp = Math.max(-100, Math.min(100, Math.round(out.temp) || 0));
+      out.flipX = !0 === out.flipX;
+      out.flipY = !0 === out.flipY;
       known("src", v => SOURCES.some(x => x[0] === v));
       known("printer", v => "custom" === v || v in PRINTERS);
       known("gap", v => [ 11, 15, 20, 25 ].includes(v));
       [ "solid", "xray" ].includes(out.shp.mode) || (out.shp.mode = defaults.shp.mode);
       out.W = clampMM(out.W);
       out.H = clampMM(out.H);
-      out.k = Math.max(2, Math.min("shape" === out.src ? 4 : 16, Math.round(out.k) || defaults.k));
+      out.k = Math.max(2, Math.min("shape" === out.src || "pattern" === out.src ? 4 : 16, Math.round(out.k) || defaults.k));
       out.cutouts = out.cutouts.filter(c => isObj(c) && [ c.w, c.h, c.dx, c.dy ].every(Number.isFinite)).map(c => Object.assign({
         name: "Cut-out",
         anchor: "bl"

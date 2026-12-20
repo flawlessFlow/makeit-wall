@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.0.0 – 2026-12-20
+
+- Patterns as artwork: V blocks, Cubes, Block stairs, Contour lines, Waves and Truchet, with line width, spacing, randomness, dashed lines and “New variation”
+- Image tools: mirror left ↔ right or upside down, filters (B&W, Sepia, Pop art) and cold ↔ warm
+- Snap pins redesigned: separate pins, printed lying down and pushed in from the front like a rivet, with a countersunk head and a slot to lever them out – much stronger than the old upright pins, which could break at the base. Walls printed with the old pins stay as they are: the new pins need tiles and connectors exported with v3.0
+- The colour & fit test now also prints a connector post and a pin, so you can check the fit first
+- Connectors and caps are numbered (engraved), and the assembly guide shows where each number goes
+- Tooltips in three steps: name, explanation, then a before/after picture
+- While you pick a colour with the pipette, the preview shows your original image in all its colours
+
 ## v2.6.0 – 2026-12-18
 
 - “What’s new” button next to the version number: shows what changed in each version

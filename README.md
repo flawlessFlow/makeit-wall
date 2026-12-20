@@ -19,13 +19,14 @@ Everything runs in your browser. No account, no upload, no install.
 - **Millimetres or inches** for every length on the page and in the guide PDF – the first time it follows your browser's region.
 - **Real SKÅDIS slot grid.** Slots on the seams are split in half and become full slots once the tiles touch. The slots get a rounded front edge, so hooks slide in easily.
 - **15 drawn examples** (mountain lake, waves, night forest, 70s sun, city at night …) **and 15 3D wireframe shapes** (donut, Möbius strip, Klein bottle, star knot, impossible triangle …). Examples come with endless random variations.
-- **Your own image** (PNG, JPG, SVG or WebP): the wall takes its format, you set the colour around it when you shrink, move or turn it, and you can pick colours from the image that must stay in the palette.
+- **Patterns as artwork:** V blocks, Cubes, Block stairs, Contour lines, Waves and Truchet, with line width, spacing, randomness and “New variation”.
+- **Your own image** (PNG, JPG, SVG or WebP): the wall takes its format, you set the colour around it when you shrink, move or turn it, and you can pick colours from the image that must stay in the palette. Image tools: mirror, filters (B&W, Sepia, Pop art) and cold ↔ warm.
 - **Up to 16 colours.** Every colour becomes its own part and filament slot, matched to the closest **Bambu Lab PLA Basic / PLA Matte** colour.
 - **Cut-outs** for doors, windows, sockets or furniture, plus free cuts you draw yourself.
-- **Wall mounting:** printed connectors with snap pins or M4 screws, colour-matched cover caps for the access holes and the screw heads, a choice of wall gap (11–25 mm). Or screw each tile to the wall on its own.
+- **Wall mounting:** numbered printed connectors with snap pins (printed lying down, pushed in from the front like a rivet) or M4 screws, colour-matched cover caps for the access holes and the screw heads, a choice of wall gap (11–25 mm). Or screw each tile to the wall on its own.
 - **Save material:** optional leaner print settings for the tiles (fewer back layers, 10 % infill) – roughly a quarter less filament.
 - **Colour & fit test.** A small test tile with your artwork in miniature, real-size slots and every hole type, so you can check colours and fit before printing the whole wall.
-- **Assembly guide (PDF)** with the wall layout, the filament for each slot, the hardware list and the assembly steps.
+- **Assembly guide (PDF)** with the wall layout, the filament for each slot, the hardware list, the assembly steps and where each connector and cap number goes.
 - **Filament shopping list and print plan** with weight estimates and the filaments each tile needs.
 - Undo / redo. Your work is saved automatically in your browser.
 
@@ -34,7 +35,7 @@ Everything runs in your browser. No account, no upload, no install.
 ## How to use it
 
 1. **Wall & tiles:** set the wall size and your printer, and add cut-outs if needed.
-2. **Artwork:** choose an example, a 3D shape or your own image, then move, zoom and rotate it on the wall.
+2. **Artwork:** choose an example, a 3D shape, a pattern or your own image, then move, zoom and rotate it on the wall.
 3. **Colours:** set the number of colours and pick the filament for each slot.
 4. **Mounting & export:** choose connectors and wall gap, then click **Export 3MF**.
 
