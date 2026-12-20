@@ -12,6 +12,17 @@ Everything runs in your browser. No account, no upload, no install.
 
 ![MakeIt Wall – wall and tiles](docs/screenshot-main.png)
 
+## How to use it
+
+1. **Wall & tiles:** set the wall size and your printer, and add cut-outs if needed.
+2. **Artwork:** choose an example, a 3D shape, a pattern or your own image, then move, zoom and rotate it on the wall.
+3. **Colours:** set the number of colours and pick the filament for each slot.
+4. **Mounting & export:** choose connectors and wall gap, then click **Export 3MF**.
+
+Open the tiles 3MF in Bambu Studio. It shows *"The 3mf file has invalid config, load geometry data only"*: click **OK**. Parts, colours and plates are kept, and print settings come from your own presets. Each tile is on its own plate.
+
+![3D shapes](docs/screenshot-shapes.png)
+
 ## Features
 
 - **Any wall size** from 80 mm up to 4 m, split into tiles that fit your printer's bed. Seams stay on the 40 mm slot grid.
@@ -29,17 +40,6 @@ Everything runs in your browser. No account, no upload, no install.
 - **Assembly guide (PDF)** with the wall layout, the filament for each slot, the hardware list, the assembly steps and where each connector and cap number goes.
 - **Filament shopping list and print plan** with weight estimates and the filaments each tile needs.
 - Undo / redo. Your work is saved automatically in your browser.
-
-![3D shapes](docs/screenshot-shapes.png)
-
-## How to use it
-
-1. **Wall & tiles:** set the wall size and your printer, and add cut-outs if needed.
-2. **Artwork:** choose an example, a 3D shape, a pattern or your own image, then move, zoom and rotate it on the wall.
-3. **Colours:** set the number of colours and pick the filament for each slot.
-4. **Mounting & export:** choose connectors and wall gap, then click **Export 3MF**.
-
-Open the tiles 3MF in Bambu Studio. It shows *"The 3mf file has invalid config, load geometry data only"*: click **OK**. Parts, colours and plates are kept, and print settings come from your own presets. Each tile is on its own plate.
 
 ![Colours](docs/screenshot-colours.png)
 
